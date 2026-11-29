@@ -2,7 +2,7 @@ tree 54 bytes, read under activated version 3; ranges are [start,end) byte offse
 [0,1)        header 0x10: version 0, no size bit, constant segregation
 [1,2)        constants: 2
 [2,5)        constant 0: 720 : Int
-[5,40)       constant 1: SigmaProp(ProveDlog(ECPoint(79be66,483ada,...))) : SigmaProp
+[5,40)       constant 1: SigmaProp(ProveDlog(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)) : SigmaProp
 [40,54)      root:
                SigmaAnd
                  items: [2]

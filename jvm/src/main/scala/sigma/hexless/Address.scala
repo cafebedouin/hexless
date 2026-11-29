@@ -1,7 +1,5 @@
 package sigma.hexless
 
-import java.nio.charset.StandardCharsets
-import java.nio.file.{Files, Paths}
 
 import org.ergoplatform.{ErgoAddress, ErgoAddressEncoder, P2PKAddress, Pay2SAddress, Pay2SHAddress}
 import sigma.VersionContext
@@ -36,10 +34,7 @@ object Address extends Main.Command {
 
   /** The argument's text: itself, the contents of `@file`, or stdin for `-`; whitespace is dropped. */
   private def text(arg: String): String = {
-    val raw =
-      if (arg == "-") Cli.readStdin()
-      else if (arg.startsWith("@")) new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8)
-      else arg
+    val raw = Cli.readText(arg)
     raw.replaceAll("\\s", "")
   }
 

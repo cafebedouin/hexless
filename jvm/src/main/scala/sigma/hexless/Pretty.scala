@@ -7,7 +7,8 @@ import org.ergoplatform.ErgoBox
 
 import sigma.Coll
 import sigma.ast.{Constant, SMethod, SType, Value}
-import sigma.data.CBox
+import sigma.data.{CBox, CSigmaProp, ProveDlog, ProveDHTuple, CAND, COR, CTHRESHOLD, SigmaBoolean, TrivialProp}
+import sigma.serialization.GroupElementSerializer
 
 /** Readable text for the reference's objects: types as ErgoScript writes them, data compactly, and an expression as
   * an indented tree with each node's field names. */
@@ -29,10 +30,26 @@ object Pretty {
     case Some(x)      => s"Some(${dataInner(x)})"
     case None         => "None"
     case b: CBox      => box(b.ebox)
+    case sp: CSigmaProp => s"SigmaProp(${propText(sp.wrappedValue)})"
+    case sb: SigmaBoolean => propText(sb)
+    case g: sigma.GroupElement => Cli.hex(g.getEncoded.toArray)
     case b: ErgoBox   => box(b)
     case l: Long      => s"${l}L"
     case a: Array[Byte] => Cli.hex(a)
     case x            => String.valueOf(x)
+  }
+
+  private def point(p: sigma.crypto.EcPointType): String = Cli.hex(GroupElementSerializer.toBytes(p))
+
+  /** A sigma proposition: the keys as 33-byte compressed hex, written by the reference's GroupElementSerializer. */
+  def propText(sb: SigmaBoolean): String = sb match {
+    case ProveDlog(p)             => s"ProveDlog(${point(p)})"
+    case ProveDHTuple(g, h, u, v) => s"ProveDHTuple(g ${point(g)}, h ${point(h)}, u ${point(u)}, v ${point(v)})"
+    case CAND(cs)                 => s"CAND(${cs.map(propText).mkString(", ")})"
+    case COR(cs)                  => s"COR(${cs.map(propText).mkString(", ")})"
+    case CTHRESHOLD(k, cs)        => s"CTHRESHOLD($k, ${cs.map(propText).mkString(", ")})"
+    case t: TrivialProp           => String.valueOf(t)
+    case other                    => String.valueOf(other)
   }
 
   def box(b: ErgoBox): String =

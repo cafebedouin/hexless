@@ -1,7 +1,5 @@
 package sigma.hexless
 
-import java.nio.charset.StandardCharsets
-import java.nio.file.{Files, Paths}
 
 /** `hexless compile`: ErgoScript to an ErgoTree's hex (or its address) with the reference's own compiler. */
 object Compile extends Main.Command {
@@ -17,10 +15,7 @@ object Compile extends Main.Command {
       |  The script comes from the argument, from `@file`, or from stdin for `-`.
       |  Errors go to stderr; exit 1 when the compiler rejects the script, 2 for a bad command line.""".stripMargin
 
-  private def scriptText(arg: String): String =
-    if (arg == "-") Cli.readStdin()
-    else if (arg.startsWith("@")) new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8)
-    else arg
+  private def scriptText(arg: String): String = Cli.readText(arg)
 
   def run(args: Seq[String]): Int = {
     val a = new Cli.Args(args, Set("--version", "--env"))

@@ -15,7 +15,7 @@ tx 886 bytes, under activated 3, tree 3; ranges are [start,end) byte offsets
                tree [676,679) 0008d3
                token 2acc02b686940b966475926b6387adaacddba50bb8ededf0a517350e947ab5a8 amount 500000000000
                R4: 0L : Long
-               R5: SigmaProp(ProveDlog(ECPoint(847df5,1ee7aa,...))) : SigmaProp
+               R5: SigmaProp(ProveDlog(03847df53b8f7f3f5002245414d8499ec07eebc8708dabbd65ff551c45aee9d5b3)) : SigmaProp
 [728,841)    output 2: value 2000000, creation height 402602, 0 token(s), 0 register(s)
                tree [731,836) 1005040004000e36100204a00b08cd0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798ea02d192a39a8cc7a701730073011001020402d19683030193a38cc7b2a57300000193c2b2a57301007473027303830108cdeeac93b1a57304
 [841,886)    output 3: value 5000000, creation height 402602, 0 token(s), 0 register(s)

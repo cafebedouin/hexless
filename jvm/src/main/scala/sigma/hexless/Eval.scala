@@ -118,7 +118,7 @@ object Eval extends Main.Command {
         }).toEither
       }
       result match {
-        case Right(r) => println(s"reduces to: ${r.value}"); println(s"cost: ${r.cost}"); 0
+        case Right(r) => println(s"reduces to: ${Pretty.propText(r.value)}"); println(s"cost: ${r.cost}"); 0
         case Left(t)  => println(s"error: ${Cli.errText(t)}"); 1
       }
     } catch {
