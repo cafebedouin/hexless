@@ -1,0 +1,17 @@
+0111111111111111111111111111111111111111111111111111111111111111110000000002c0843d0008d3010000c0843d0008d30000010e0568656c6c6f
+tx 63 bytes, under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,1)        inputs: 1
+[1,35)       input 0: box 1111111111111111111111111111111111111111111111111111111111111111, proof 0 bytes, extension 0 value(s)
+[35,36)      data inputs: 0
+[36,37)      token table: 0
+[37,38)      outputs: 2
+[38,47)      output 0: value 1000000, creation height 1, 0 token(s), 0 register(s)
+               tree [41,44) 0008d3
+[47,63)      output 1: value 1000000, creation height 0, 0 token(s), 1 register(s)
+               tree [50,53) 0008d3
+               R4: Coll[Byte](68656c6c6f) : Coll[Byte]
+the reference parses it
+tx id: 9c11d06b112a4f6273c6a77d17b8384948bcf1fbfabbafcd860cdb80df91ac0f
+output 0 box id: b089abba4689ea287e69aa393694e7e351cdc4dab382b0c690a8bba3e6283707
+output 1 box id: be3d0c8e8b43e63339ddf4d0b42a8ffee64739c72e5b63df5b4e30b37cd7eaa7
+written back: the same bytes

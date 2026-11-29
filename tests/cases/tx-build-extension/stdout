@@ -1,0 +1,14 @@
+0111111111111111111111111111111111111111111111111111111111111111110001010402000001c0843d0008d3010000
+tx 50 bytes, under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,1)        inputs: 1
+[1,38)       input 0: box 1111111111111111111111111111111111111111111111111111111111111111, proof 0 bytes, extension 1 value(s)
+               var 1: 1 : Int
+[38,39)      data inputs: 0
+[39,40)      token table: 0
+[40,41)      outputs: 1
+[41,50)      output 0: value 1000000, creation height 1, 0 token(s), 0 register(s)
+               tree [44,47) 0008d3
+the reference parses it
+tx id: 5c6104bd674259a60e0c4965cea935ecca34de21719a1a1a0f50ff9bbbd7db39
+output 0 box id: 9af07fed2671165591893739f4479af82309e9564daefa225d20eea6a168fb25
+written back: the same bytes
