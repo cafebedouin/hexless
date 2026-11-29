@@ -1,0 +1,14 @@
+tree 18 bytes, read under activated version 3; ranges are [start,end) byte offsets
+[0,1)        header 0x1b: version 3, size bit set, constant segregation
+[1,2)        size 16: the constants and the root take bytes [2,18)
+[2,3)        constants: 0
+[3,18)       root:
+               Apply
+                 tpe: FuncValue tpe=[1: Coll[Int]]
+                   args: MethodCall method=SCollection.reverse (type 12, method 30)
+                     obj: ValUse valId=1 tpe=Coll[Int]
+                 opType: [1]
+                   0: OptionGet
+                     input: GetVar varId=1 tpe=Option[Coll[Int]]
+lenient (no root-type check): parsed, root type Coll[Int]
+as a box's tree (the root must be a SigmaProp): kept unparsed (size bit set, so the bytes are kept as they are): sigma.validation.ValidationException: Validation failed on ValidationRule(1001,Deserialized script should have SigmaProp type) with args WrappedArray(Apply(FuncValue(WrappedArray((1,Coll[SInt$])),MethodCall(ValUse(1,Coll[SInt$]),SMethod(SCollectionMethods,reverse,(Coll[SInt$]) => Coll[SInt$],30,PerItemCost(JitCost(20),JitCost(2),100),List(),MethodIRInfo(Some(<function1>),None,None),Some(OperationInfo(Some(MethodCall$(220)),Returns inversed collection.,ArrayBuffer(ArgInfo(this,this instance)))),None,None),WrappedArray(),Map())),WrappedArray(OptionGet(GetVar(1,Option[Coll[SInt$]]))))) <- sigma.serialization.SerializerException: Failed deserialization, expected deserialized script to have type SigmaProp; got Coll[SInt$]

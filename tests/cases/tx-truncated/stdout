@@ -1,0 +1,7 @@
+tx 100 bytes, under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,1)        inputs: 1
+[1,35)       input 0: box 22f2a9c347821b5d76a6352e9db2e1f751ecefbda54f7fc03e8729b57996072f, proof 0 bytes, extension 0 value(s)
+[35,36)      data inputs: 0
+[36,69)      token table: 1 (2acc02b686940b966475926b6387adaacddba50bb8ededf0a517350e947ab5a8)
+[69,70)      outputs: 1
+!! the reference stopped at byte 100: java.nio.BufferUnderflowException: null

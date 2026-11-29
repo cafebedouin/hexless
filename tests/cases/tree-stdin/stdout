@@ -1,0 +1,6 @@
+tree 3 bytes, read under activated version 3; ranges are [start,end) byte offsets
+[0,1)        header 0x00: version 0, no size bit, no constant segregation
+[1,3)        root:
+               Constant SigmaProp(TrueProp) : SigmaProp
+lenient (no root-type check): parsed, root type SigmaProp
+as a box's tree (the root must be a SigmaProp): parsed, root type SigmaProp

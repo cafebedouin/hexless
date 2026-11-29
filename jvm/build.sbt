@@ -21,8 +21,10 @@ lazy val hexless = (project in file("."))
       "org.scala-lang" % "scala-compiler" % scalaVersion.value,
       "org.ow2.asm" % "asm" % "9.6",
       "org.ow2.asm" % "asm-tree" % "9.6",
-      "org.ow2.asm" % "asm-analysis" % "9.6"
+      "org.ow2.asm" % "asm-analysis" % "9.6",
+      "org.scalameta" %% "munit" % "0.7.29" % Test
     ),
+    testFrameworks += new TestFramework("munit.Framework"),
     Compile / mainClass := Some("sigma.hexless.Main"),
     writeClasspath := {
       val cp  = (Runtime / fullClasspath).value.files.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator)

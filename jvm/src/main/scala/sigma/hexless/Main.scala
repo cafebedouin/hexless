@@ -9,24 +9,24 @@ object Main {
   }
 
   private val commands: Map[String, Command] = Map(
-    "build" -> Build, "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes)
+    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes)
 
   val Usage: String =
     """usage: hexless <command> [args]   (each command prints its own usage with -h)
-      |  build   build a tree, constant, box or transaction from the reference's objects; print its bytes
       |  tx      a transaction's bytes, element by element, as the reference reads them
       |  tree    an ErgoTree's bytes spelled out, and the reference's verdict on them
       |  bytes   one field at a time: len, slice, vlq, zz, enc, hash, diff, walk
       |  map     which reference methods share one reader, from its bytecode""".stripMargin
 
-  def main(args: Array[String]): Unit = {
+  /** Runs one command line; prints, never exits. The result is the exit code. */
+  def run(args: Seq[String]): Int = {
     val status = args.headOption.flatMap(commands.get) match {
       case None =>
         if (args.headOption.exists(a => a == "-h" || a == "--help")) { println(Usage); 0 }
         else { System.err.println(args.headOption.fold("")(c => s"hexless: unknown command $c\n") + Usage); 2 }
       case Some(cmd) =>
         try {
-          if (args.tail.exists(a => a == "-h" || a == "--help")) { println(cmd.usage); 0 } else cmd.run(args.tail.toSeq)
+          if (args.tail.exists(a => a == "-h" || a == "--help")) { println(cmd.usage); 0 } else cmd.run(args.tail)
         } catch {
           case e: Cli.UsageError =>
             System.err.println(s"hexless ${args.head}: ${e.getMessage}\n${cmd.usage}")
@@ -34,6 +34,8 @@ object Main {
         }
     }
     System.out.flush()
-    sys.exit(status)
+    status
   }
+
+  def main(args: Array[String]): Unit = sys.exit(run(args.toSeq))
 }

@@ -1,0 +1,19 @@
+tree 54 bytes, read under activated version 3; ranges are [start,end) byte offsets
+[0,1)        header 0x10: version 0, no size bit, constant segregation
+[1,2)        constants: 2
+[2,5)        constant 0: 720 : Int
+[5,40)       constant 1: SigmaProp(ProveDlog(ECPoint(79be66,483ada,...))) : SigmaProp
+[40,54)      root:
+               SigmaAnd
+                 items: [2]
+                   0: BoolToSigmaProp
+                     value: GE
+                       left: Height
+                       right: ArithOp opCode=-102
+                         left: SelectField fieldIndex=1
+                           input: ExtractCreationInfo
+                             input: Self
+                         right: ConstantPlaceholder id=0 tpe=Int
+                   1: ConstantPlaceholder id=1 tpe=SigmaProp
+lenient (no root-type check): parsed, root type SigmaProp
+as a box's tree (the root must be a SigmaProp): parsed, root type SigmaProp

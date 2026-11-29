@@ -1,0 +1,2 @@
+[0,3)      VLQ = 1000000 (3 byte(s): c0843d; fits getUInt and getULong, not getUShort)
+           the next field starts at 3

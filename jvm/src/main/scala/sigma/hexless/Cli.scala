@@ -24,10 +24,22 @@ object Cli {
 
   def hex(b: Array[Byte]): String = Base16.encode(b)
 
-  /** Bytes from a hex argument, or from `@file` holding hex. Whitespace and a leading 0x are ignored. */
+  /** All of stdin as text (Console.in, so tests can swap it). */
+  def readStdin(): String = {
+    val sb = new StringBuilder
+    val buf = new Array[Char](8192)
+    var n = Console.in.read(buf)
+    while (n >= 0) { sb.appendAll(buf, 0, n); n = Console.in.read(buf) }
+    sb.toString
+  }
+
+  /** Bytes from a hex argument, `@file` holding hex, or `-` (stdin). Whitespace, upper case and a leading 0x are accepted. */
   def readHex(arg: String, what: String = "hex"): Array[Byte] = {
     if (arg == null || arg.isEmpty) usage(s"missing $what")
-    val raw = if (arg.startsWith("@")) new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8) else arg
+    val raw =
+      if (arg == "-") readStdin()
+      else if (arg.startsWith("@")) new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8)
+      else arg
     val h0 = raw.replaceAll("\\s", "").toLowerCase
     val h = if (h0.startsWith("0x")) h0.drop(2) else h0
     if (!h.matches("([0-9a-f]{2})*")) usage(s"$what is not an even-length hex string")
