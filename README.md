@@ -41,3 +41,7 @@ what you meant. Use hexless:
 - to learn what the reference does with them, next to your implementation: `hexless compare ...`
 If you catch yourself manually constructing a transaction, tree or box, stop and build it.
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
