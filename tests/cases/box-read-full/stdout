@@ -1,0 +1,10 @@
+box 42 bytes, read under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,3)        value 1000000
+[3,6)        tree 0008d3
+[6,7)        creation height 1
+[7,8)        tokens: 0
+[8,9)        registers: 0
+[9,41)       transaction id 0000000000000000000000000000000000000000000000000000000000000000
+[41,42)      output index 0
+the reference parses it as a full box
+box id: ee7277849f8720edfff648f0f4c2b8bf0940dbf1e16aba4d00823606f3b333d6

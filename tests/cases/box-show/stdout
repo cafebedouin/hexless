@@ -1,0 +1,8 @@
+c0843d0008d3010000
+candidate 9 bytes, read under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,3)        value 1000000
+[3,6)        tree 0008d3
+[6,7)        creation height 1
+[7,8)        tokens: 0
+[8,9)        registers: 0
+the reference parses it as a candidate

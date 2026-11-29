@@ -1,0 +1,4 @@
+unparsed box 7 bytes, read under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,3)        value 1000000
+!! as a full box the reference stopped at byte 7: the bytes end early: java.lang.ArrayIndexOutOfBoundsException: Index 7 out of bounds for length 7
+!! as a candidate the reference stopped at byte 7: the bytes end early: java.lang.ArrayIndexOutOfBoundsException: Index 7 out of bounds for length 7

@@ -1,0 +1,1 @@
+hexless box: java.lang.RuntimeException: Set of non-mandatory indexes is not densely packed: register R4 is missing in the range [4 .. 4]

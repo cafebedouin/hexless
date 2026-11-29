@@ -9,7 +9,7 @@ object Main {
   }
 
   private val commands: Map[String, Command] = Map(
-    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes, "eval" -> Eval, "value" -> ValueCmd, "address" -> Address, "compile" -> Compile)
+    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes, "eval" -> Eval, "value" -> ValueCmd, "address" -> Address, "compile" -> Compile, "box" -> Box)
 
   val Usage: String =
     """usage: hexless <command> [args]   (each command prints its own usage with -h)
@@ -20,6 +20,7 @@ object Main {
       |  value   an ErgoScript expression to a constant's hex, and back (-d)
       |  address an Ergo address to its ErgoTree and back
       |  compile ErgoScript to a tree's hex or its address
+      |  box     build a box from flags or JSON, or read a box's bytes with byte ranges
       |  map     which reference methods share one reader, from its bytecode""".stripMargin
 
   /** Runs one command line; prints, never exits. The result is the exit code. */

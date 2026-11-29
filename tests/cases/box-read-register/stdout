@@ -1,0 +1,8 @@
+candidate 16 bytes, read under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,3)        value 1000000
+[3,6)        tree 0008d3
+[6,7)        creation height 0
+[7,8)        tokens: 0
+[8,9)        registers: 1
+[9,16)       R4: Coll[Byte](68656c6c6f) : Coll[Byte]
+the reference parses it as a candidate
