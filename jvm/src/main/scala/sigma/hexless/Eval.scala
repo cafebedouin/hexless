@@ -3,7 +3,7 @@ package sigma.hexless
 import scala.util.Try
 
 import sigma.VersionContext
-import sigma.ast.{ErgoTree, EvaluatedValue, SType}
+import sigma.ast.{ErgoTree, EvaluatedValue, SType, Value}
 import sigma.serialization.{ErgoTreeSerializer, SigmaSerializer}
 import org.ergoplatform.ErgoLikeContext
 import sigmastate.interpreter.CErgoTreeEvaluator
@@ -21,10 +21,13 @@ object Eval extends Main.Command {
       |  --height H      the block height HEIGHT sees (default 0)
       |  --activated N   the activated script version (default 3); a tree of a higher version is refused""".stripMargin
 
+  /** The expression the reference evaluates for `tree` (constants substituted when segregated). */
+  def proposition(tree: ErgoTree): Value[SType] = tree.toProposition(tree.isConstantSegregation)
+
   /** The expression of `tree` evaluated in `ctx`, under the versions the reference uses (activated, tree). */
   def evalValue(ctx: ErgoLikeContext, tree: ErgoTree): Either[Throwable, (Any, Int)] =
     Try(VersionContext.withVersions(ctx.activatedScriptVersion, tree.version) {
-      CErgoTreeEvaluator.eval(ctx, tree.constants, tree.toProposition(tree.isConstantSegregation), DefaultEvalSettings)
+      CErgoTreeEvaluator.eval(ctx, tree.constants, proposition(tree), DefaultEvalSettings)
     }).toEither
 
   private def pair(s: String, what: String): (String, String) = s.indexOf('=') match {
@@ -55,7 +58,7 @@ object Eval extends Main.Command {
         val constant = (h: String) => Cli.readConstant(h): EvaluatedValue[SType]
         val ctx = Contexts.selfOnly(tree, regs.map { case (n, h) => n -> constant(h) }.toMap,
           vars.map { case (k, h) => k -> constant(h) }.toMap, height, activated)
-        evalValue(ctx, tree).map { vc => (vc._1, vc._2, tree.root.fold(_ => "?", r => Pretty.tpe(r.tpe))) }
+        evalValue(ctx, tree).map { vc => (vc._1, vc._2, Pretty.tpe(proposition(tree).tpe)) }
       }
       result match {
         case Right((v, cost, tpe)) => println(s"value: ${Pretty.data(v)} : $tpe"); println(s"cost: $cost"); 0
