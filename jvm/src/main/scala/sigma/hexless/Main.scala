@@ -9,13 +9,14 @@ object Main {
   }
 
   private val commands: Map[String, Command] = Map(
-    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes)
+    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes, "eval" -> Eval)
 
   val Usage: String =
     """usage: hexless <command> [args]   (each command prints its own usage with -h)
       |  tx      a transaction's bytes, element by element, as the reference reads them
       |  tree    an ErgoTree's bytes spelled out, and the reference's verdict on them
       |  bytes   one field at a time: len, slice, vlq, zz, enc, hash, diff, walk
+      |  eval    an ErgoTree evaluated in a SELF-only context: its value and cost
       |  map     which reference methods share one reader, from its bytecode""".stripMargin
 
   /** Runs one command line; prints, never exits. The result is the exit code. */

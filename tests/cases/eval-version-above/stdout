@@ -1,0 +1,1 @@
+error: sigma.serialization.SerializerException: Tree version (3) is above activated script version (2) <- java.lang.IllegalArgumentException: requirement failed: In a valid VersionContext ergoTreeVersion must never exceed activatedVersion: VersionContext(2,3)

@@ -21,7 +21,14 @@ trap 'rm -f "$tmp"' EXIT
 fail=0
 for dir in "$root"/tests/cases/*/; do
   name="$(basename "$dir")"
-  if [ -f "$dir/requires" ] && [ "$(tr -d '[:space:]' < "$dir/requires")" = "map" ] && [ "$have_map" = 0 ]; then
+  req=""
+  [ -f "$dir/requires" ] && req="$(tr -d '[:space:]' < "$dir/requires")"
+  if [ -n "$req" ] && [ "$req" != "map" ]; then
+    echo "FAIL $name (unknown requires '$req'; only 'map' is understood)"
+    fail=1
+    continue
+  fi
+  if [ "$req" = "map" ] && [ "$have_map" = 0 ]; then
     echo "skipped $name (needs the map)"
     continue
   fi

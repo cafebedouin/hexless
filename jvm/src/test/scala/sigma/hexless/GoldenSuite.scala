@@ -7,7 +7,7 @@ import java.nio.file.{Files, Path, Paths}
 import scala.collection.JavaConverters._
 
 /** One test per directory under tests/cases: args (one per line, $ROOT = the repository), optional stdin,
-  * stdout (exact), exit. A `requires` file holding `map` skips the case when no map directory exists. */
+  * stdout (exact), exit. A `requires` file holding `map` skips the case when no map directory exists; any other content fails the case. */
 class GoldenSuite extends munit.FunSuite {
   private val root: Path = {
     val start = Paths.get("").toAbsolutePath
@@ -31,10 +31,15 @@ class GoldenSuite extends munit.FunSuite {
     val name = dir.getFileName.toString
     test(name) {
       val req = dir.resolve("requires")
-      if (Files.exists(req) && text(req).trim == "map" && !haveMap) {
+      val requires = if (Files.exists(req)) text(req).trim else ""
+      if (requires.nonEmpty && requires != "map")
+        fail(s"$name: unknown requires '$requires' (only 'map' is understood)")
+      if (requires == "map" && !haveMap) {
         println(s"skipped $name: needs the map (set HEXLESS_MAP or build jvm/target/map)")
       } else {
-        val args = text(dir.resolve("args")).split("\n", -1).toList.dropRight(1).map(_.replace("$ROOT", root.toString))
+        // One argument per line; the last line may lack its newline.
+        val lines = text(dir.resolve("args")).split("\n", -1).toList
+        val args = (if (lines.last.isEmpty) lines.dropRight(1) else lines).map(_.replace("$ROOT", root.toString))
         val stdinFile = dir.resolve("stdin")
         val stdin = if (Files.exists(stdinFile)) Files.readAllBytes(stdinFile) else Array.emptyByteArray
         val out = new ByteArrayOutputStream

@@ -5,6 +5,9 @@ import java.nio.file.{Files, Paths}
 
 import scorex.util.encode.Base16
 
+import sigma.ast.{Constant, DeserializationSigmaBuilder, SType}
+import sigma.serialization.{ConstantSerializer, SigmaSerializer}
+
 /** What every command shares: reading hex arguments, options, error text, ranges, byte diffs. */
 object Cli {
   final class UsageError(msg: String) extends Exception(msg)
@@ -46,6 +49,18 @@ object Cli {
     Base16.decode(h).get
   }
 
+  private val constantSerializer = ConstantSerializer(DeserializationSigmaBuilder)
+
+  /** A constant from its hex (type, then data), read with the reference's ConstantSerializer; bytes after it are an error. */
+  def readConstant(hexArg: String): Constant[SType] = {
+    val bytes = readHex(hexArg, "the constant hex")
+    val r = SigmaSerializer.startReader(bytes)
+    val c = constantSerializer.deserialize(r)
+    val left = bytes.length - r.position
+    if (left != 0) throw new IllegalArgumentException(s"$left byte(s) left after the value (it ends at byte ${r.position} of ${bytes.length})")
+    c
+  }
+
   def range(s: Int, e: Int, pad: Int = 13): String = s"[$s,$e)".padTo(pad, ' ')
   val pad13: String = " " * 13
 
@@ -81,6 +96,7 @@ object Cli {
   /** Command-line options: `--name value` for the names in `valued`, bare `--flag`s, and positionals. */
   final class Args(args: Seq[String], valued: Set[String]) {
     private val opts = scala.collection.mutable.Map[String, String]()
+    private val all = scala.collection.mutable.Map[String, Vector[String]]().withDefaultValue(Vector.empty)
     private val flags = scala.collection.mutable.Set[String]()
     private val pos = scala.collection.mutable.Buffer[String]()
     private var i = 0
@@ -88,13 +104,15 @@ object Cli {
       val a = args(i)
       if (valued.contains(a)) {
         if (i + 1 >= args.length) usage(s"$a needs a value")
-        opts(a) = args(i + 1); i += 1
+        opts(a) = args(i + 1); all(a) = all(a) :+ args(i + 1); i += 1
       } else if (a.startsWith("--") || a == "-h") flags += a
       else pos += a
       i += 1
     }
     def flag(f: String): Boolean = flags.contains(f)
     def help: Boolean = flags.contains("-h") || flags.contains("--help")
+    /** Every value given for a repeatable option, in order. */
+    def strs(o: String): Seq[String] = all(o)
     def str(o: String): Option[String] = opts.get(o)
     def int(o: String, dflt: Int): Int = opts.get(o).map(v => scala.util.Try(v.toInt).getOrElse(usage(s"$o takes a number"))).getOrElse(dflt)
     def positionals: Seq[String] = pos.toList
