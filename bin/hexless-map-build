@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# hexless-map-build [<source-checkout>] [<out-dir>]
+#   Extracts the reader-flow map from the sigma-state jar and resolves source paths
+#   against <source-checkout> (default /DATA/llm/reference/sigmastate-v6.0.7). The
+#   result lands in <out-dir> (default <repo>/jvm/target/map) as methods.tsv,
+#   events.tsv and lines.tsv.
+#
+# The jars come from the same classpath file bin/hexless uses, so this script
+# shares the sbt build (and rebuilds it when the sources changed).
+set -euo pipefail
+root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+jvm="$root/jvm"
+cpfile="$jvm/target/hexless-classpath.txt"
+
+src="${1:-/DATA/llm/reference/sigmastate-v6.0.7}"
+out="${2:-$jvm/target/map}"
+
+if [ ! -f "$cpfile" ] || [ -n "$(find "$jvm/src" "$jvm/build.sbt" -newer "$cpfile" -print -quit)" ]; then
+  command -v sbt > /dev/null || { echo "hexless-map-build: sbt is needed to build (https://www.scala-sbt.org)" >&2; exit 2; }
+  echo "hexless-map-build: building (first run, or the sources changed)..." >&2
+  mkdir -p "$jvm/target"
+  (cd "$jvm" && sbt --batch compile writeClasspath) > "$jvm/target/build.log" 2>&1 || {
+    echo "hexless-map-build: the build failed; the end of $jvm/target/build.log:" >&2
+    tail -20 "$jvm/target/build.log" >&2
+    exit 1
+  }
+fi
+
+cp="$(head -1 "$cpfile")"
+sigma="$(tr ':' '\n' <<< "$cp" | grep -E '/sigma-state_2\.12-[0-9].*\.jar$' | head -1)"
+scorex="$(tr ':' '\n' <<< "$cp" | grep -E '/scorex-util_2\.12-[0-9].*\.jar$' | head -1)"
+[ -n "$sigma" ]  || { echo "hexless-map-build: sigma-state jar not found on the classpath" >&2; exit 1; }
+[ -n "$scorex" ] || { echo "hexless-map-build: scorex-util jar not found on the classpath" >&2; exit 1; }
+[ -d "$src" ]    || { echo "hexless-map-build: source checkout not found: $src" >&2; exit 1; }
+
+mkdir -p "$out"
+exec java --add-opens java.base/java.lang=ALL-UNNAMED \
+  -cp "$cp:$jvm/target/scala-2.12/classes" sigma.hexless.map.MapBuild \
+  "$sigma" "$scorex" "$src" "$out"

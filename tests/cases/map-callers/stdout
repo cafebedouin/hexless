@@ -1,0 +1,2 @@
+data/shared/src/main/scala/sigma/serialization/SigmaSerializer.scala:82 SigmaSerializer.fromBytes(byte[]) -> ValDefSerializer.parse(SigmaByteReader) [new: new] (dispatch)
+data/shared/src/main/scala/sigma/serialization/ValueSerializer.scala:407 ValueSerializer.deserialize(SigmaByteReader) -> ValDefSerializer.parse(SigmaByteReader) [same] (dispatch)

@@ -9,7 +9,7 @@ object Main {
   }
 
   private val commands: Map[String, Command] = Map(
-    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes, "eval" -> Eval, "value" -> ValueCmd, "address" -> Address, "compile" -> Compile, "box" -> Box)
+    "tx" -> Tx, "tree" -> Tree, "bytes" -> Bytes, "eval" -> Eval, "value" -> ValueCmd, "address" -> Address, "compile" -> Compile, "box" -> Box, "map" -> MapCmd)
 
   val Usage: String =
     """usage: hexless <command> [args]   (each command prints its own usage with -h)

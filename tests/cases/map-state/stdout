@@ -1,0 +1,7 @@
+data/shared/src/main/scala/sigma/serialization/FuncValueSerializer.scala:41 FuncValueSerializer.parse(SigmaByteReader): valDefTypeStore read
+data/shared/src/main/scala/sigma/serialization/FuncValueSerializer.scala:41 FuncValueSerializer.parse(SigmaByteReader): valDefTypeStore update
+data/shared/src/main/scala/sigma/serialization/SigmaByteReader.scala:32 SigmaByteReader.valDefTypeStore$lzycompute(): valDefTypeStore create
+data/shared/src/main/scala/sigma/serialization/ValDefSerializer.scala:48 ValDefSerializer.parse(SigmaByteReader): valDefTypeStore read
+data/shared/src/main/scala/sigma/serialization/ValDefSerializer.scala:48 ValDefSerializer.parse(SigmaByteReader): valDefTypeStore update
+data/shared/src/main/scala/sigma/serialization/ValUseSerializer.scala:19 ValUseSerializer.parse(SigmaByteReader): valDefTypeStore apply
+data/shared/src/main/scala/sigma/serialization/ValUseSerializer.scala:19 ValUseSerializer.parse(SigmaByteReader): valDefTypeStore read

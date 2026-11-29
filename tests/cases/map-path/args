@@ -1,0 +1,6 @@
+map
+path
+ErgoLikeTransactionSerializer.parse
+ValDefSerializer
+--via
+DataSerializer
