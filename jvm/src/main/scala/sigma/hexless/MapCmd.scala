@@ -205,7 +205,9 @@ object MapCmd extends Main.Command {
         s"${g.loc(m, Some(e.line))} ${G.display(m)} -> ${G.display(t)} $readerText$dispatchText"))
     }
     if (rows.isEmpty) out.println("No callers in the map.")
-    else for ((_, _, text) <- rows.sortBy(r => (r._1, r._2))) out.println(text)
+    // Match Python's `sorted(rows)`: full (path, line, text) tuple. Text is ASCII, so
+    // Scala's String.compareTo (code-unit order) agrees with Python's code-point order.
+    else for ((_, _, text) <- rows.sortBy(r => (r._1, r._2, r._3))) out.println(text)
   }
 
   private def cmdState(g: G, out: Out, label: String): Unit = {
