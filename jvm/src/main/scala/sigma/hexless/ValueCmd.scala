@@ -23,11 +23,21 @@ object ValueCmd extends Main.Command {
 
   private val serializer = ConstantSerializer(DeserializationSigmaBuilder)
 
+  final class CompileError(msg: String) extends Exception(msg)
+
+  /** Function types have no constant form. */
+  private def canBeConstant(t: SType): Boolean = !t.isInstanceOf[sigma.ast.SFunc]
+
   /** The constant for `expr`: the compiled constant itself, or the result of evaluating the compiled expression. */
   def encode(expr: String, activated: Int, tree: Int): Constant[SType] =
     VersionContext.withVersions(activated.toByte, tree.toByte) {
-      Kit.compileExpr(expr) match {
+      val compiled0 = try Kit.compileExpr(expr) catch {
+        case t: Throwable if !t.isInstanceOf[VirtualMachineError] => throw new CompileError(Cli.compilerText(t))
+      }
+      compiled0 match {
         case c: Constant[SType @unchecked] => c
+        case compiled if !canBeConstant(compiled.tpe) =>
+          throw new IllegalArgumentException(s"a value of type ${Pretty.tpe(compiled.tpe)} cannot be a constant")
         case compiled =>
           val t = Kit.tree(compiled, tree)
           val ctx = Contexts.selfOnly(t, Map.empty, Map.empty, 0, activated)
@@ -61,7 +71,8 @@ object ValueCmd extends Main.Command {
       0
     } catch {
       case t: Cli.UsageError => throw t
-      case t: Throwable if !t.isInstanceOf[VirtualMachineError] => System.err.println(s"hexless value: ${Cli.errText(t)}"); 1
+      case e @ (_: CompileError | _: IllegalArgumentException) => Console.err.println(s"hexless value: ${e.getMessage}"); 1
+      case t: Throwable if !t.isInstanceOf[VirtualMachineError] => Console.err.println(s"hexless value: ${Cli.errText(t)}"); 1
     }
   }
 }

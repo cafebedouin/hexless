@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # native/smoke.sh <binary>
 #   Runs every golden case under tests/cases against <binary> (a hexless executable, or bin/hexless) and
-#   compares stdout and the exit code with the recorded files. Prints `ok <name>` or `FAIL <name>` per case;
+#   compares stdout, the exit code and (when the case has a `stderr` file) stderr with the recorded files. Prints `ok <name>` or `FAIL <name>` per case;
 #   exits 1 if any case failed.
 #
 #   A case directory holds: args (one argument per line, $ROOT = the repository), stdout, exit, and
@@ -17,7 +17,8 @@ if [ -n "${HEXLESS_MAP:-}" ] && [ -d "$HEXLESS_MAP" ]; then have_map=1; fi
 if [ -d "$root/jvm/target/map" ]; then have_map=1; fi
 
 tmp="$(mktemp)"
-trap 'rm -f "$tmp"' EXIT
+tmperr="$(mktemp)"
+trap 'rm -f "$tmp" "$tmperr"' EXIT
 fail=0
 for dir in "$root"/tests/cases/*/; do
   name="$(basename "$dir")"
@@ -36,9 +37,10 @@ for dir in "$root"/tests/cases/*/; do
   while IFS= read -r line || [ -n "$line" ]; do args+=("${line//\$ROOT/$root}"); done < "$dir/args"
   stdin=/dev/null
   [ -f "$dir/stdin" ] && stdin="$dir/stdin"
-  "$bin" "${args[@]}" < "$stdin" > "$tmp" 2> /dev/null
+  "$bin" "${args[@]}" < "$stdin" > "$tmp" 2> "$tmperr"
   code=$?
-  if [ "$code" = "$(tr -d '[:space:]' < "$dir/exit")" ] && cmp -s "$tmp" "$dir/stdout"; then
+  if [ "$code" = "$(tr -d '[:space:]' < "$dir/exit")" ] && cmp -s "$tmp" "$dir/stdout" \
+     && { [ ! -f "$dir/stderr" ] || cmp -s "$tmperr" "$dir/stderr"; }; then
     echo "ok $name"
   else
     echo "FAIL $name"

@@ -1,0 +1,3 @@
+hexless value: line 1: foo +
+        ^
+Cannot assign type for variable 'foo' because it is not found

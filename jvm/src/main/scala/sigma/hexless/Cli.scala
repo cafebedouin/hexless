@@ -25,6 +25,12 @@ object Cli {
   /** An exception and its causes on one line. */
   def errText(t: Throwable): String = causes(unwrap(t)).mkString(" <- ")
 
+  /** A compiler error as the user needs it: the reference's message, line and caret, without the environment map it appends. */
+  def compilerText(t: Throwable): String = {
+    val m = Option(unwrap(t).getMessage).getOrElse(unwrap(t).getClass.getName)
+    m.replaceAll("(?s) in env Map\\(.*$", "").trim
+  }
+
   def hex(b: Array[Byte]): String = Base16.encode(b)
 
   /** All of stdin as text (Console.in, so tests can swap it). */
@@ -55,7 +61,10 @@ object Cli {
   def readConstant(hexArg: String): Constant[SType] = {
     val bytes = readHex(hexArg, "the constant hex")
     val r = SigmaSerializer.startReader(bytes)
-    val c = constantSerializer.deserialize(r)
+    val c = try constantSerializer.deserialize(r) catch {
+      case _: java.nio.BufferUnderflowException | _: IndexOutOfBoundsException =>
+        throw new IllegalArgumentException(s"the constant is truncated: the bytes end early, reading stopped at byte ${r.position} of ${bytes.length}")
+    }
     val left = bytes.length - r.position
     if (left != 0) throw new IllegalArgumentException(s"$left byte(s) left after the value (it ends at byte ${r.position} of ${bytes.length})")
     c

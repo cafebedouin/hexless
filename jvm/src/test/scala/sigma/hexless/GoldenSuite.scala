@@ -7,7 +7,7 @@ import java.nio.file.{Files, Path, Paths}
 import scala.collection.JavaConverters._
 
 /** One test per directory under tests/cases: args (one per line, $ROOT = the repository), optional stdin,
-  * stdout (exact), exit. A `requires` file holding `map` skips the case when no map directory exists; any other content fails the case. */
+  * stdout (exact), exit, optional stderr (exact; compared only when the file exists). A `requires` file holding `map` skips the case when no map directory exists; any other content fails the case. */
 class GoldenSuite extends munit.FunSuite {
   private val root: Path = {
     val start = Paths.get("").toAbsolutePath
@@ -44,11 +44,15 @@ class GoldenSuite extends munit.FunSuite {
         val stdin = if (Files.exists(stdinFile)) Files.readAllBytes(stdinFile) else Array.emptyByteArray
         val out = new ByteArrayOutputStream
         val ps = new PrintStream(out, true, "UTF-8")
+        val err = new ByteArrayOutputStream
+        val eps = new PrintStream(err, true, "UTF-8")
         val code = Console.withIn(new ByteArrayInputStream(stdin)) {
-          Console.withOut(ps) { Main.run(args) }
+          Console.withErr(eps) { Console.withOut(ps) { Main.run(args) } }
         }
         ps.flush()
         assertEquals(out.toString("UTF-8"), text(dir.resolve("stdout")))
+        val stderrFile = dir.resolve("stderr")
+        if (Files.exists(stderrFile)) assertEquals(err.toString("UTF-8"), text(stderrFile))
         assertEquals(code, text(dir.resolve("exit")).trim.toInt)
       }
     }
