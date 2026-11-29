@@ -68,7 +68,7 @@ it and put `bin` on your `PATH`. `hexless-scala` is a separate download (`hexles
 What works today. You need Java 17 or later and [sbt](https://www.scala-sbt.org).
 
 ```
-git clone <this repository> && cd hexless
+git clone https://github.com/mwaddip/hexless && cd hexless
 bin/hexless -h
 ```
 
@@ -111,6 +111,30 @@ what you meant. Use hexless:
 - to learn what the reference does along a code path: `hexless map ...`
 If you catch yourself manually constructing a transaction, tree or box, stop and build it.
 ```
+
+## Known issues and TODO
+
+This first version passed a review after each piece of work, but not yet a review of the whole codebase.
+Known gaps, smallest first:
+
+- `--activated`, `--tree`, `--version` and `--height` are not range-checked: an out-of-range value wraps
+  or passes through (`compile --version -1` writes a bogus header and exits 0). It should be a usage
+  error (exit 2).
+- `address --tree` and `box --tree` take a tree, while other commands use `--tree N` for the tree version;
+  the skill does not make the difference clear.
+- A few errors still show the reference's raw exception text (a `compile` script that is not a SigmaProp,
+  a function nested in a tuple in `value`), and some golden cases pin long reference messages that will
+  change with a sigma-state version bump.
+- `value` has no direct way from UTF-8 text to bytes (the 6.0.7 compiler has none): go through
+  `fromBase64`.
+- A repeated `--var` or `--reg` silently keeps the last one; `tx --bytes` and `--no-context` are ignored
+  when building.
+- `eval --tx` always runs with empty `CONTEXT.headers`; taking headers as input is not supported yet.
+- `map` reports "unknown subcommand" for a wrong argument count.
+- `tests/doc-examples.sh` checks exit codes only, not outputs; it has no `pipefail` and skips indented
+  or multi-line examples.
+- The native build's reflection list (`native/reflect-extra.json`, about 900 entries) is broad;
+  narrowing it would shrink the binary.
 
 ## License
 
