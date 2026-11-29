@@ -1,0 +1,330 @@
+[
+{
+  "name":"[B"
+},
+{
+  "name":"[C"
+},
+{
+  "name":"[D"
+},
+{
+  "name":"[F"
+},
+{
+  "name":"[I"
+},
+{
+  "name":"[J"
+},
+{
+  "name":"[Ljava.lang.Class;"
+},
+{
+  "name":"[Ljava.lang.Object;"
+},
+{
+  "name":"[Ljava.lang.String;"
+},
+{
+  "name":"[Lorg.ergoplatform.ErgoBox$RegisterId;"
+},
+{
+  "name":"[Lorg.ergoplatform.ErgoBox;"
+},
+{
+  "name":"[Lorg.ergoplatform.ErgoBoxCandidate;"
+},
+{
+  "name":"[Lscala.Tuple2;"
+},
+{
+  "name":"[Lscala.runtime.BoxedUnit;"
+},
+{
+  "name":"[Lsigma.Box;"
+},
+{
+  "name":"[Lsigma.Coll;"
+},
+{
+  "name":"[Lsigma.Header;"
+},
+{
+  "name":"[Lsigma.ast.BlockItem;"
+},
+{
+  "name":"[Lsigma.ast.Constant;"
+},
+{
+  "name":"[Lsigma.ast.MethodsContainer;"
+},
+{
+  "name":"[Lsigma.ast.SMethod;"
+},
+{
+  "name":"[Lsigma.ast.SType;"
+},
+{
+  "name":"[Lsigma.ast.STypeParam;"
+},
+{
+  "name":"[Lsigma.ast.STypeVar;"
+},
+{
+  "name":"[Lsigma.ast.Value;"
+},
+{
+  "name":"[Lsigma.compiler.ir.AstGraphs$GraphNode;"
+},
+{
+  "name":"[Lsigma.compiler.ir.Base$Ref;"
+},
+{
+  "name":"[Lsigma.compiler.ir.TypeDescs$TypeDesc;"
+},
+{
+  "name":"[Lsigma.reflection.RConstructor;"
+},
+{
+  "name":"[Lsigma.serialization.ValueSerializer;"
+},
+{
+  "name":"[Lsigmastate.eval.CProfiler$CostItemKey;"
+},
+{
+  "name":"[Lsigmastate.eval.StatCollection$StatHolderImpl;"
+},
+{
+  "name":"[Lsun.security.pkcs.SignerInfo;"
+},
+{
+  "name":"[S"
+},
+{
+  "name":"[Z"
+},
+{
+  "name":"java.lang.String"
+},
+{
+  "name":"java.lang.invoke.VarHandle",
+  "methods":[{"name":"releaseFence","parameterTypes":[] }]
+},
+{
+  "name":"java.security.AlgorithmParametersSpi"
+},
+{
+  "name":"java.security.MessageDigestSpi"
+},
+{
+  "name":"java.security.SecureRandomParameters"
+},
+{
+  "name":"java.security.interfaces.DSAPrivateKey"
+},
+{
+  "name":"java.security.interfaces.DSAPublicKey"
+},
+{
+  "name":"java.security.interfaces.RSAPrivateKey"
+},
+{
+  "name":"java.security.interfaces.RSAPublicKey"
+},
+{
+  "name":"java.security.spec.DSAParameterSpec"
+},
+{
+  "name":"java.util.Date"
+},
+{
+  "name":"java.util.concurrent.atomic.AtomicReference",
+  "fields":[{"name":"value"}]
+},
+{
+  "name":"javax.security.auth.x500.X500Principal",
+  "fields":[{"name":"thisX500Name"}],
+  "methods":[{"name":"<init>","parameterTypes":["sun.security.x509.X500Name"] }]
+},
+{
+  "name":"scala.collection.concurrent.CNodeBase",
+  "fields":[{"name":"csize"}]
+},
+{
+  "name":"scala.collection.concurrent.INodeBase",
+  "fields":[{"name":"mainnode"}]
+},
+{
+  "name":"scala.collection.concurrent.MainNode",
+  "fields":[{"name":"prev"}]
+},
+{
+  "name":"scala.collection.concurrent.TrieMap",
+  "fields":[{"name":"root"}]
+},
+{
+  "name":"sigma.Box",
+  "methods":[{"name":"getReg","parameterTypes":["int","sigma.data.RType"] }]
+},
+{
+  "name":"sigma.Coll",
+  "methods":[{"name":"flatMap","parameterTypes":["scala.Function1","sigma.data.RType"] }, {"name":"indexOf","parameterTypes":["java.lang.Object","int"] }, {"name":"updated","parameterTypes":["int","java.lang.Object"] }]
+},
+{
+  "name":"sigma.Context",
+  "methods":[{"name":"getVarFromInput","parameterTypes":["short","byte","sigma.data.RType"] }]
+},
+{
+  "name":"sigma.SigmaDslBuilder",
+  "methods":[{"name":"deserializeTo","parameterTypes":["sigma.Coll","sigma.data.RType"] }, {"name":"fromBigEndianBytes","parameterTypes":["sigma.Coll","sigma.data.RType"] }, {"name":"none","parameterTypes":["sigma.data.RType"] }, {"name":"some","parameterTypes":["java.lang.Object","sigma.data.RType"] }]
+},
+{
+  "name":"sigma.ast.Apply",
+  "queryAllPublicConstructors":true,
+  "fields":[{"name":"MODULE$"}],
+  "methods":[{"name":"<init>","parameterTypes":["sigma.ast.Value","scala.collection.IndexedSeq"] }]
+},
+{
+  "name":"sigma.ast.ArithOp",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.BoolToSigmaProp",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.ConstantPlaceholder",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.ExtractCreationInfo",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.GE",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.GT",
+  "queryAllPublicConstructors":true,
+  "fields":[{"name":"MODULE$"}],
+  "methods":[{"name":"<init>","parameterTypes":["sigma.ast.Value","sigma.ast.Value"] }]
+},
+{
+  "name":"sigma.ast.Height$",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.SCollectionMethods$",
+  "methods":[{"name":"reverse_eval","parameterTypes":["sigma.ast.MethodCall","sigma.Coll","sigma.eval.ErgoTreeEvaluator"] }]
+},
+{
+  "name":"sigma.ast.SCollectionType",
+  "queryAllPublicConstructors":true,
+  "fields":[{"name":"MODULE$"}],
+  "methods":[{"name":"<init>","parameterTypes":["sigma.ast.SType"] }]
+},
+{
+  "name":"sigma.ast.SelectField",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.Self$",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.SigmaAnd",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.compiler.ir.wrappers.sigma.SigmaDsl$Context",
+  "methods":[{"name":"HEIGHT","parameterTypes":[] }]
+},
+{
+  "name":"sigma.compiler.ir.wrappers.sigma.SigmaDsl$SigmaDslBuilder",
+  "methods":[{"name":"sigmaProp","parameterTypes":["sigma.compiler.ir.Base$Ref"] }]
+},
+{
+  "name":"sun.security.provider.DSA$SHA1withDSA",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.provider.DSAKeyFactory",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.provider.DSAParameters",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.provider.NativePRNG",
+  "methods":[{"name":"<init>","parameterTypes":[] }, {"name":"<init>","parameterTypes":["java.security.SecureRandomParameters"] }]
+},
+{
+  "name":"sun.security.provider.SHA",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.provider.SHA2$SHA256",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.provider.X509Factory",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.rsa.RSAKeyFactory$Legacy",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.rsa.RSASignature$SHA256withRSA",
+  "methods":[{"name":"<init>","parameterTypes":[] }]
+},
+{
+  "name":"sun.security.util.ObjectIdentifier"
+},
+{
+  "name":"sun.security.x509.AuthorityInfoAccessExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.AuthorityKeyIdentifierExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.BasicConstraintsExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.CRLDistributionPointsExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.CertificateExtensions"
+},
+{
+  "name":"sun.security.x509.CertificatePoliciesExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.ExtendedKeyUsageExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.KeyUsageExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.NetscapeCertTypeExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.SubjectAlternativeNameExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+},
+{
+  "name":"sun.security.x509.SubjectKeyIdentifierExtension",
+  "methods":[{"name":"<init>","parameterTypes":["java.lang.Boolean","java.lang.Object"] }]
+}
+]

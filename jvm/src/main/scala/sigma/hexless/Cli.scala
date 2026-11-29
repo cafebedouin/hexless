@@ -1,0 +1,91 @@
+package sigma.hexless
+
+import java.nio.charset.StandardCharsets
+import java.nio.file.{Files, Paths}
+
+import scorex.util.encode.Base16
+
+/** What every command shares: reading hex arguments, options, error text, ranges, byte diffs. */
+object Cli {
+  final class UsageError(msg: String) extends Exception(msg)
+  def usage(msg: String): Nothing = throw new UsageError(msg)
+
+  def causes(t: Throwable): List[String] =
+    Iterator.iterate(t)(_.getCause).takeWhile(_ != null).map(c => s"${c.getClass.getName}: ${c.getMessage}").toList
+
+  def unwrap(t: Throwable): Throwable = t match {
+    case e: java.lang.reflect.InvocationTargetException if e.getCause != null => unwrap(e.getCause)
+    case e: ExceptionInInitializerError if e.getCause != null => unwrap(e.getCause)
+    case e => e
+  }
+
+  /** An exception and its causes on one line. */
+  def errText(t: Throwable): String = causes(unwrap(t)).mkString(" <- ")
+
+  def hex(b: Array[Byte]): String = Base16.encode(b)
+
+  /** Bytes from a hex argument, or from `@file` holding hex. Whitespace and a leading 0x are ignored. */
+  def readHex(arg: String, what: String = "hex"): Array[Byte] = {
+    if (arg == null || arg.isEmpty) usage(s"missing $what")
+    val raw = if (arg.startsWith("@")) new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8) else arg
+    val h0 = raw.replaceAll("\\s", "").toLowerCase
+    val h = if (h0.startsWith("0x")) h0.drop(2) else h0
+    if (!h.matches("([0-9a-f]{2})*")) usage(s"$what is not an even-length hex string")
+    Base16.decode(h).get
+  }
+
+  def range(s: Int, e: Int, pad: Int = 13): String = s"[$s,$e)".padTo(pad, ' ')
+  val pad13: String = " " * 13
+
+  /** A tree header byte, spelled out. */
+  def headerStr(h: Int): String = {
+    val b = h & 0xff
+    val bits = Seq(s"version ${b & 0x07}", if ((b & 0x08) != 0) "size bit set" else "no size bit",
+      if ((b & 0x10) != 0) "constant segregation" else "no constant segregation") ++
+      (if ((b & 0xe0) != 0) Seq(f"other bits set: 0x${b & 0xe0}%02x (bits 5 and 6 reserved, bit 7 = more header bytes)") else Nil)
+    f"header 0x$b%02x: ${bits.mkString(", ")}"
+  }
+
+  /** Where two byte strings first differ (-1 when equal), with lines showing a little context. */
+  def diff(a: Array[Byte], b: Array[Byte]): (Int, Seq[String]) = {
+    val n = math.min(a.length, b.length)
+    var at = 0
+    while (at < n && a(at) == b(at)) at += 1
+    if (at == n && a.length == b.length) return (-1, Seq(s"identical, ${a.length} bytes"))
+    val lo = math.max(0, at - 8)
+    def ctx(x: Array[Byte]): String = {
+      val before = hex(x.slice(lo, at))
+      val here = if (at < x.length) hex(x.slice(at, math.min(x.length, at + 12))) else "(ends here)"
+      s"${if (lo > 0) "…" else ""}$before|$here${if (at + 12 < x.length) "…" else ""}"
+    }
+    val differing = (at until n).count(i => a(i) != b(i))
+    (at, Seq(
+      s"first difference at byte $at (lengths ${a.length} and ${b.length}; $differing of the ${n - at} overlapping bytes from there differ)",
+      s"  a: ${ctx(a)}",
+      s"  b: ${ctx(b)}",
+      s"  ('|' marks byte $at; the context starts at byte $lo)"))
+  }
+
+  /** Command-line options: `--name value` for the names in `valued`, bare `--flag`s, and positionals. */
+  final class Args(args: Seq[String], valued: Set[String]) {
+    private val opts = scala.collection.mutable.Map[String, String]()
+    private val flags = scala.collection.mutable.Set[String]()
+    private val pos = scala.collection.mutable.Buffer[String]()
+    private var i = 0
+    while (i < args.length) {
+      val a = args(i)
+      if (valued.contains(a)) {
+        if (i + 1 >= args.length) usage(s"$a needs a value")
+        opts(a) = args(i + 1); i += 1
+      } else if (a.startsWith("--") || a == "-h") flags += a
+      else pos += a
+      i += 1
+    }
+    def flag(f: String): Boolean = flags.contains(f)
+    def help: Boolean = flags.contains("-h") || flags.contains("--help")
+    def str(o: String): Option[String] = opts.get(o)
+    def int(o: String, dflt: Int): Int = opts.get(o).map(v => scala.util.Try(v.toInt).getOrElse(usage(s"$o takes a number"))).getOrElse(dflt)
+    def positionals: Seq[String] = pos.toList
+    def unknownFlags(known: Set[String]): Unit = (flags -- known - "-h" - "--help").headOption.foreach(f => usage(s"unknown option $f"))
+  }
+}
