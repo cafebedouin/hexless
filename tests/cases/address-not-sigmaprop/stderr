@@ -1,0 +1,1 @@
+hexless address: the tree has no address, the reference keeps it unparsed: sigma.validation.ValidationException: Validation failed on ValidationRule(1001,Deserialized script should have SigmaProp type) <- sigma.serialization.SerializerException: Failed deserialization, expected deserialized script to have type SigmaProp; got Coll[SInt$]
