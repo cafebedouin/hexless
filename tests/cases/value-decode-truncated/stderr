@@ -1,1 +1,1 @@
-hexless value: the constant is truncated: the bytes end early, reading stopped at byte 1 of 1
+hexless value: the constant is truncated: the bytes end early, reading stopped at byte 1 of 1: java.nio.BufferUnderflowException: null

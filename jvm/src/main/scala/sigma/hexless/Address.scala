@@ -61,13 +61,9 @@ object Address extends Main.Command {
   private def fromTree(hexArg: String, testnet: Boolean, activated: Int): Unit = VersionContext.withVersions(activated.toByte, activated.toByte) {
     val bytes = Cli.readHex(hexArg, "the tree hex")
     val r = SigmaSerializer.startReader(bytes)
-    def truncated(t: Throwable): Boolean = Iterator.iterate(t)(_.getCause).takeWhile(_ != null).exists {
-      case _: java.nio.BufferUnderflowException | _: IndexOutOfBoundsException => true
-      case c => Option(c.getMessage).exists(_.contains("Not enough bytes in the buffer"))
-    }
     val tree = try ErgoTreeSerializer.DefaultSerializer.deserializeErgoTree(r, SigmaSerializer.MaxPropositionSize, true) catch {
-      case t: Throwable if truncated(t) =>
-        throw new IllegalArgumentException(s"the tree is truncated: the bytes end early, reading stopped at byte ${r.position} of ${bytes.length}")
+      case t: Throwable if Cli.bytesRanOut(t) =>
+        throw new IllegalArgumentException(s"the tree is truncated: the bytes end early, reading stopped at byte ${r.position} of ${bytes.length}: ${Cli.errText(t)}")
     }
     val used = tree.bytes.length
     if (used != bytes.length)

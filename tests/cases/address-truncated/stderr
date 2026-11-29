@@ -1,1 +1,1 @@
-hexless address: the tree is truncated: the bytes end early, reading stopped at byte 3 of 6
+hexless address: the tree is truncated: the bytes end early, reading stopped at byte 3 of 6: sigma.serialization.SerializerException: Tree version (0) is above activated script version (3) <- java.lang.IllegalArgumentException: requirement failed: Not enough bytes in the buffer: 33

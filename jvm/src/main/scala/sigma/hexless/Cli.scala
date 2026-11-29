@@ -55,6 +55,14 @@ object Cli {
     Base16.decode(h).get
   }
 
+  /** True when the reference stopped because the bytes ran out: a buffer underflow, or the reader's own
+    * "Not enough bytes in the buffer" requirement, anywhere in the cause chain. Any other exception (an index
+    * past a table, a bad opcode) is the reference's own verdict and is not truncation. */
+  def bytesRanOut(t: Throwable): Boolean = Iterator.iterate(t)(_.getCause).takeWhile(_ != null).exists {
+    case _: java.nio.BufferUnderflowException => true
+    case c => Option(c.getMessage).exists(_.contains("Not enough bytes in the buffer"))
+  }
+
   private val constantSerializer = ConstantSerializer(DeserializationSigmaBuilder)
 
   /** A constant from its hex (type, then data), read with the reference's ConstantSerializer; bytes after it are an error. */
@@ -62,8 +70,8 @@ object Cli {
     val bytes = readHex(hexArg, "the constant hex")
     val r = SigmaSerializer.startReader(bytes)
     val c = try constantSerializer.deserialize(r) catch {
-      case _: java.nio.BufferUnderflowException | _: IndexOutOfBoundsException =>
-        throw new IllegalArgumentException(s"the constant is truncated: the bytes end early, reading stopped at byte ${r.position} of ${bytes.length}")
+      case t: Throwable if bytesRanOut(t) =>
+        throw new IllegalArgumentException(s"the constant is truncated: the bytes end early, reading stopped at byte ${r.position} of ${bytes.length}: ${errText(t)}")
     }
     val left = bytes.length - r.position
     if (left != 0) throw new IllegalArgumentException(s"$left byte(s) left after the value (it ends at byte ${r.position} of ${bytes.length})")
