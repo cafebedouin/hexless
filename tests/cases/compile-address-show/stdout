@@ -1,0 +1,11 @@
+Fheqh9Rbub97jvUFL
+tree 8 bytes, read under activated version 3; ranges are [start,end) byte offsets
+[0,1)        header 0x0b: version 3, size bit set, no constant segregation
+[1,2)        size 6: the constants and the root take bytes [2,8)
+[2,8)        root:
+               BoolToSigmaProp
+                 value: GT
+                   left: Height
+                   right: Constant 100 : Int
+lenient (no root-type check): parsed, root type SigmaProp
+as a box's tree (the root must be a SigmaProp): parsed, root type SigmaProp
