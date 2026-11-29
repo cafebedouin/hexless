@@ -49,15 +49,54 @@ fi
 
 mkdir -p "$(dirname "$out")"
 
-# -J-Xmx8g + --gc=G1: the analysis step registers ~27k reflective methods (ast-fields.json
-# + reflect-extra.json), which the default Serial GC with an auto-sized heap keeps thrashing
-# on a host with little free memory (e.g. a local LLM running alongside, or the 14-16 GB
-# GitHub runners). 8 GB and G1 keep the build deterministic across the local box and CI.
+# The analysis step registers ~27 000 reflective methods (ast-fields.json + reflect-extra.json),
+# which the default Serial GC with an auto-sized heap keeps thrashing on a memory-tight host
+# (local LLM alongside, or the 14-16 GB GitHub runners). Pin the heap and, on Linux, swap in
+# G1 GC -- the default Serial GC analysis deadlocked locally in `ReflectionDataBuilder`'s
+# ConcurrentHashMap. G1 is Linux-only in GraalVM 21's native-image (AMD64 and AArch64):
+#   https://www.graalvm.org/jdk21/reference-manual/native-image/optimizations-and-performance/MemoryManagement/#g1-garbage-collector
+# so on macOS we leave the collector default and only pin the heap.
+#
+# HEXLESS_BUILD_OS / HEXLESS_BUILD_MEM_BYTES / HEXLESS_BUILD_DRY_RUN override the uname and
+# memory probes, and print the computed flags instead of invoking native-image. Tests and
+# the round-2 report use that to verify what each GitHub runner would see.
+os="${HEXLESS_BUILD_OS:-$(uname -s)}"
+
+mem_bytes=""
+case "$os" in
+  Linux)
+    mem_bytes="${HEXLESS_BUILD_MEM_BYTES:-$(($(awk '/^MemTotal:/ {print $2}' /proc/meminfo) * 1024))}"
+    gc_opt="--gc=G1"
+    ;;
+  Darwin)
+    mem_bytes="${HEXLESS_BUILD_MEM_BYTES:-$(sysctl -n hw.memsize 2>/dev/null || echo 0)}"
+    gc_opt=""
+    ;;
+  *)
+    mem_bytes="${HEXLESS_BUILD_MEM_BYTES:-0}"
+    gc_opt=""
+    ;;
+esac
+
+# Heap: 65% of total RAM, capped at 10 GiB, with a 2 GiB floor; below that we leave Xmx unset
+# and let native-image pick (small hosts can't afford a fixed-size heap, and native-image's own
+# auto sizing is better than a bad fixed value).
+mem_mb=$(( mem_bytes / 1024 / 1024 ))
+xmx_mb=$(( mem_mb * 65 / 100 ))
+if [ "$xmx_mb" -gt 10240 ]; then xmx_mb=10240; fi
+xmx_opt=""
+if [ "$xmx_mb" -ge 2048 ]; then xmx_opt="-J-Xmx${xmx_mb}m"; fi
+
+if [ -n "${HEXLESS_BUILD_DRY_RUN:-}" ]; then
+  printf 'os=%s mem_mb=%s gc_opt=%q xmx_opt=%q\n' "$os" "$mem_mb" "$gc_opt" "$xmx_opt"
+  exit 0
+fi
+
 exec "${NATIVE_IMAGE[@]}" \
   --no-fallback \
-  --gc=G1 \
+  ${gc_opt:+"$gc_opt"} \
   -H:+UnlockExperimentalVMOptions \
-  -J-Xmx8g \
+  ${xmx_opt:+"$xmx_opt"} \
   -J--add-opens=java.base/java.lang=ALL-UNNAMED \
   -J--add-opens=java.base/java.util=ALL-UNNAMED \
   --initialize-at-build-time=sigma,sigmastate,org.ergoplatform,scorex,scala,debox,org.bouncycastle,cats,io.circe,shapeless,fastparse,scodec \
