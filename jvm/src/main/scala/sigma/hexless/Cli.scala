@@ -63,6 +63,19 @@ object Cli {
     case c => Option(c.getMessage).exists(_.contains("Not enough bytes in the buffer"))
   }
 
+  private val pastEnd = """Index (\d+) out of bounds for length (\d+)""".r
+
+  /** True when the reference stopped because the bytes ran out: `bytesRanOut`, or an ArrayIndexOutOfBoundsException that
+    * is a read past the end of the `len` input bytes themselves (the message's index is at least `len` and the array's
+    * length is `len`). An index past some other table is the reference's own verdict, not truncation. */
+  def ranOut(t: Throwable, len: Int): Boolean = bytesRanOut(t) || Iterator.iterate(t)(_.getCause).takeWhile(_ != null).exists {
+    case e: ArrayIndexOutOfBoundsException => Option(e.getMessage).exists {
+      case pastEnd(i, n) => n.toInt == len && i.toInt >= len
+      case _ => false
+    }
+    case _ => false
+  }
+
   private val constantSerializer = ConstantSerializer(DeserializationSigmaBuilder)
 
   /** A constant from its hex (type, then data), read with the reference's ConstantSerializer; bytes after it are an error. */

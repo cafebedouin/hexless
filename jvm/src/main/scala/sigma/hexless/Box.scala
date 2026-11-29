@@ -40,12 +40,9 @@ object Box extends Main.Command {
   /** One reading of the bytes as one form. `stop` is where the reference stopped and why; `end` the position then. */
   final case class Walk(full: Boolean, els: Seq[Tx.El], stop: Option[(Int, String)], end: Int) { def ok: Boolean = stop.isEmpty }
 
-  /** Why the reference stopped. It is truncation when the bytes ran out: a buffer underflow, or a failure with the reader
-    * already at the end (a table index past the last byte); any other failure is the reference's own verdict. */
-  private def stopText(t: Throwable, at: Int, len: Int): String = {
-    val ranOut = Cli.bytesRanOut(t) || (at >= len && Cli.unwrap(t).isInstanceOf[ArrayIndexOutOfBoundsException])
-    if (ranOut) s"the bytes end early: ${Cli.errText(t)}" else Cli.errText(t)
-  }
+  /** Why the reference stopped: truncation (Cli.ranOut) is said so, with the reference's own message after it. */
+  private def stopText(t: Throwable, len: Int): String =
+    if (Cli.ranOut(t, len)) s"the bytes end early: ${Cli.errText(t)}" else Cli.errText(t)
 
   /** Reads `bytes` as a candidate, or (`full`) as a full box, on one reader, recording each field with its range. */
   def walk(bytes: Array[Byte], full: Boolean): Walk = {
@@ -92,7 +89,7 @@ object Box extends Main.Command {
         val index = r.getUShort()
         el(s, s"output index $index")
       }
-    }.failed.toOption.map(t => (r.position, stopText(t, r.position, bytes.length)))
+    }.failed.toOption.map(t => (r.position, stopText(t, bytes.length)))
     val left = bytes.length - r.position
     val stop2 = stop.orElse(if (left > 0) Some((r.position, s"$left byte(s) left after the ${if (full) "box" else "candidate"}")) else None)
     Walk(full, els.toList, stop2, r.position)
@@ -109,10 +106,10 @@ object Box extends Main.Command {
     else (f, Some(c))
   }
 
-  /** The fields of a standalone candidate or box, with byte ranges. */
+  /** The fields of a standalone candidate or box, with byte ranges. The caller sets the version context (as `show` does). */
   def read(bytes: Array[Byte]): Seq[Tx.El] = readings(bytes)._1.els
 
-  /** The box or candidate `bytes` is, by the reference's own serializers: the full box first, then the candidate;
+  /** The box or candidate `bytes` is (the caller sets the version context), by the reference's own serializers: the full box first, then the candidate;
     * each must use every byte, else an error. */
   def parse(bytes: Array[Byte]): Either[ErgoBoxCandidate, ErgoBox] = {
     def whole[T](f: sigma.serialization.SigmaByteReader => T): Try[T] = Try {
