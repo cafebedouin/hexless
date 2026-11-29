@@ -33,3 +33,19 @@ lazy val hexless = (project in file("."))
       out
     }
   )
+
+// `sbt assembly` writes target/hexless-scala.jar: the JVM-only extra (the Scala ToolBox cannot run in the native image),
+// run as `java -cp hexless-scala.jar sigma.hexless.ScalaMain` or through bin/hexless-scala.
+hexless / assembly / mainClass := Some("sigma.hexless.ScalaMain")
+hexless / assembly / assemblyJarName := "hexless-scala.jar"
+hexless / assembly / assemblyOutputPath := target.value / "hexless-scala.jar"
+hexless / assembly / assemblyMergeStrategy := {
+  case PathList("META-INF", "services", _*)                          => MergeStrategy.concat
+  case PathList("META-INF", xs @ _*) if xs.lastOption.exists(n =>
+        n.endsWith(".SF") || n.endsWith(".DSA") || n.endsWith(".RSA")) => MergeStrategy.discard
+  case PathList("META-INF", "versions", _*)                           => MergeStrategy.first
+  case "module-info.class"                                            => MergeStrategy.discard
+  case PathList("META-INF", _*)                                       => MergeStrategy.first
+  case x if x.endsWith("reference.conf")                              => MergeStrategy.concat
+  case _                                                              => MergeStrategy.first
+}

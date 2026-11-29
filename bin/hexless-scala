@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# hexless-scala [--activated N] [--tree N] (-e '<scala>' | <file.scala> | -)
+# Compiles a few lines of Scala against the reference (sigma-state) at run time and prints what they build, with its
+# exact bytes. It needs the JVM (the Scala ToolBox cannot run in a native image), so it is a separate extra from
+# `hexless`. `hexless-scala -h` explains it.
+#
+# A release ships hexless-scala.jar beside this script: that is used when present. Otherwise this is a checkout, and it
+# runs on the dev classpath, building it with sbt on first use and whenever the sources change, as bin/hexless does.
+# Needs Java 17 or later.
+set -euo pipefail
+here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+flags=(--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED -XX:-OmitStackTraceInFastThrow)
+
+if [ -f "$here/hexless-scala.jar" ]; then
+  exec java "${flags[@]}" -cp "$here/hexless-scala.jar" sigma.hexless.ScalaMain "$@"
+fi
+
+root="$(cd "$here/.." && pwd)"
+jvm="$root/jvm"
+cpfile="$jvm/target/hexless-classpath.txt"
+
+if [ ! -f "$cpfile" ] || [ -n "$(find "$jvm/src" "$jvm/build.sbt" -newer "$cpfile" -print -quit)" ]; then
+  command -v sbt > /dev/null || { echo "hexless-scala: sbt is needed to build (https://www.scala-sbt.org)" >&2; exit 2; }
+  echo "hexless-scala: building (first run, or the sources changed)..." >&2
+  mkdir -p "$jvm/target"
+  if ! (cd "$jvm" && sbt --batch compile writeClasspath) > "$jvm/target/build.log" 2>&1; then
+    echo "hexless-scala: the build failed; the end of $jvm/target/build.log:" >&2
+    tail -20 "$jvm/target/build.log" >&2
+    exit 1
+  fi
+fi
+
+exec java "${flags[@]}" -XX:TieredStopAtLevel=1 \
+  -cp "$(head -1 "$cpfile"):$jvm/target/scala-2.12/classes" sigma.hexless.ScalaMain "$@"

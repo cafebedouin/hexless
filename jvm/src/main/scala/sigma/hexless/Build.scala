@@ -8,12 +8,12 @@ import scala.tools.reflect.{ToolBox, ToolBoxError}
 
 import sigma.VersionContext
 
-/** `hexless build`: compiles the caller's Scala with the ToolBox, inside a wrapper that imports sigma-state and the
+/** `hexless-scala` (entry point: ScalaMain): compiles the caller's Scala with the ToolBox, inside a wrapper that imports sigma-state and the
   * Kit, runs it under VersionContext.withVersions(activated, tree) and prints the last expression's value with its
   * bytes. */
 object Build extends Main.Command {
   val usage: String =
-    """usage: hexless build [--activated N] [--tree N] (-e '<scala>' | <file.scala> | -)
+    """usage: hexless-scala [--activated N] [--tree N] (-e '<scala>' | <file.scala> | -)
       |  Compiles the Scala against the reference (sigma-state), runs it under
       |  VersionContext.withVersions(activated, tree), default 3 and 3, and prints the value of its last
       |  expression with its exact bytes. The kit (tree, compile, const, candidate, box, input, tx, parseTx, ...)
