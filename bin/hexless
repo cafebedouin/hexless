@@ -31,11 +31,19 @@ if [ -n "${HEXLESS_SIGMA_SRC:-}" ]; then
   fi
 fi
 
-# Rebuild the classpath when: no cpfile; sources newer than cpfile; or the pinned sigma version changed.
+# The sigma version this run SHOULD build against: $sigmav from a local checkout, else
+# $HEXLESS_SIGMA_VERSION, else the build.sbt default (grepped from .getOrElse(...)). Line 2
+# of the classpath file records whatever version last built it.
+default_sigma="$(sed -nE 's/.*\.getOrElse\("([^"]+)".*/\1/p' "$jvm/build.sbt" | head -1)"
+wanted_sigma="${sigmav:-${HEXLESS_SIGMA_VERSION:-$default_sigma}}"
+
+# Rebuild the classpath when: no cpfile; sources newer than cpfile; or cpfile's pinned sigma
+# version is not what this run wants (so switching between a local checkout and the default
+# triggers a rebuild in both directions).
 need_build=0
 [ ! -f "$cpfile" ] && need_build=1
 if [ -f "$cpfile" ] && [ -n "$(find "$jvm/src" "$jvm/build.sbt" -newer "$cpfile" -print -quit)" ]; then need_build=1; fi
-if [ -n "$sigmav" ] && [ "$(sed -n '2p' "$cpfile" 2>/dev/null)" != "$sigmav" ]; then need_build=1; fi
+if [ -f "$cpfile" ] && [ "$(sed -n '2p' "$cpfile" 2>/dev/null)" != "$wanted_sigma" ]; then need_build=1; fi
 
 if [ "$need_build" = "1" ]; then
   command -v sbt > /dev/null || { echo "hexless: sbt is needed to build (https://www.scala-sbt.org)" >&2; exit 2; }

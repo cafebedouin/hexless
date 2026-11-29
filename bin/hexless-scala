@@ -38,10 +38,16 @@ if [ -n "${HEXLESS_SIGMA_SRC:-}" ]; then
   fi
 fi
 
+# As in bin/hexless: the wanted sigma version is $sigmav, else $HEXLESS_SIGMA_VERSION, else the
+# build.sbt default; cpfile line 2 records what actually built it. Rebuild when they disagree,
+# so switching back from a local checkout to the default does not keep the stale local jar.
+default_sigma="$(sed -nE 's/.*\.getOrElse\("([^"]+)".*/\1/p' "$jvm/build.sbt" | head -1)"
+wanted_sigma="${sigmav:-${HEXLESS_SIGMA_VERSION:-$default_sigma}}"
+
 need_build=0
 [ ! -f "$cpfile" ] && need_build=1
 if [ -f "$cpfile" ] && [ -n "$(find "$jvm/src" "$jvm/build.sbt" -newer "$cpfile" -print -quit)" ]; then need_build=1; fi
-if [ -n "$sigmav" ] && [ "$(sed -n '2p' "$cpfile" 2>/dev/null)" != "$sigmav" ]; then need_build=1; fi
+if [ -f "$cpfile" ] && [ "$(sed -n '2p' "$cpfile" 2>/dev/null)" != "$wanted_sigma" ]; then need_build=1; fi
 
 if [ "$need_build" = "1" ]; then
   command -v sbt > /dev/null || { echo "hexless-scala: sbt is needed to build (https://www.scala-sbt.org)" >&2; exit 2; }

@@ -15,6 +15,10 @@
 #
 #   The script starts from a clean slate: it wipes the merged config directory first so a
 #   previous trace does not leave stale entries.
+#
+#   GraalVM 21 lookup goes through native/graalvm.sh: $GRAALVM_HOME, then $JAVA_HOME, then
+#   a java on PATH (CI after graalvm/setup-graalvm@v1), else mise exec of Oracle GraalVM 21
+#   (local dev).
 set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 jvm="$root/jvm"
@@ -25,6 +29,9 @@ if [ ! -f "$cpfile" ]; then
   echo "$0: $cpfile missing; run bin/hexless once to build it" >&2
   exit 1
 fi
+
+# shellcheck source=graalvm.sh
+. "$root/native/graalvm.sh"
 
 cp="$(head -1 "$cpfile"):$jvm/target/scala-2.12/classes"
 cfgdir="$jvm/src/main/resources/META-INF/native-image/io.github.mwaddip/hexless"
@@ -61,7 +68,7 @@ for dir in "$cases_dir"/*/; do
   # The command may exit non-zero on purpose (golden cases include usage errors, truncation,
   # missing files). The trace captures reflection either way; we never want a bad-input case to
   # abort the batch. Redirect stdout/stderr so a run's output does not drown the progress log.
-  mise exec java@oracle-graalvm-21.0.12 -- java \
+  "${JAVA_CMD[@]}" \
     --add-opens java.base/java.lang=ALL-UNNAMED \
     --add-opens java.base/java.util=ALL-UNNAMED \
     "-agentlib:native-image-agent=config-merge-dir=$cfgdir" \
