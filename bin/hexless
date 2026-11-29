@@ -4,16 +4,46 @@
 #
 # Needs Java 17 or later, and sbt for the build, which this script runs itself on first use and again
 # whenever the sources change (about a minute the first time, while sbt fetches sigma-state).
+#
+# HEXLESS_SIGMA_SRC=<checkout>  Build against a local sigma-state checkout instead of the Maven artifact.
+#                               The checkout is published once per HEAD into ~/.ivy2/local under a
+#                               distinct version (<upstream>-local-<short sha>) and the build picks that
+#                               up through -Dhexless.sigma. Nothing is downloaded for sigma-state.
 set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 jvm="$root/jvm"
 cpfile="$jvm/target/hexless-classpath.txt"
 
-if [ ! -f "$cpfile" ] || [ -n "$(find "$jvm/src" "$jvm/build.sbt" -newer "$cpfile" -print -quit)" ]; then
-  command -v sbt > /dev/null || { echo "hexless: sbt is needed to build (https://www.scala-sbt.org)" >&2; exit 2; }
-  echo "hexless: building (first run, or the sources changed)..." >&2
+# If HEXLESS_SIGMA_SRC is set, publishLocal the checkout under a sha-tagged version and route the build
+# through it. The marker file records the HEAD we published so a repeat call on the same HEAD skips sbt.
+sigmav=""
+if [ -n "${HEXLESS_SIGMA_SRC:-}" ]; then
+  src="$(cd "$HEXLESS_SIGMA_SRC" 2>/dev/null && pwd)" \
+    || { echo "hexless: HEXLESS_SIGMA_SRC=$HEXLESS_SIGMA_SRC is not a directory" >&2; exit 1; }
+  head="$(git -C "$src" rev-parse HEAD 2>/dev/null || echo untracked)"
+  marker="$jvm/target/hexless-sigma-local.txt"
   mkdir -p "$jvm/target"
-  if ! (cd "$jvm" && sbt --batch compile writeClasspath) > "$jvm/target/build.log" 2>&1; then
+  if [ -f "$marker" ] && [ "$(sed -n '1p' "$marker")" = "$head" ] && [ "$(sed -n '2p' "$marker")" = "$src" ]; then
+    sigmav="$(sed -n '3p' "$marker")"
+  else
+    sigmav="$("$root/scripts/local-sigma.sh" "$src")"
+    printf '%s\n%s\n%s\n' "$head" "$src" "$sigmav" > "$marker"
+  fi
+fi
+
+# Rebuild the classpath when: no cpfile; sources newer than cpfile; or the pinned sigma version changed.
+need_build=0
+[ ! -f "$cpfile" ] && need_build=1
+if [ -f "$cpfile" ] && [ -n "$(find "$jvm/src" "$jvm/build.sbt" -newer "$cpfile" -print -quit)" ]; then need_build=1; fi
+if [ -n "$sigmav" ] && [ "$(sed -n '2p' "$cpfile" 2>/dev/null)" != "$sigmav" ]; then need_build=1; fi
+
+if [ "$need_build" = "1" ]; then
+  command -v sbt > /dev/null || { echo "hexless: sbt is needed to build (https://www.scala-sbt.org)" >&2; exit 2; }
+  echo "hexless: building (first run, the sources changed, or sigma-state version changed)..." >&2
+  mkdir -p "$jvm/target"
+  sbt_opts=()
+  [ -n "$sigmav" ] && sbt_opts+=("-Dhexless.sigma=$sigmav")
+  if ! (cd "$jvm" && sbt --batch "${sbt_opts[@]}" compile writeClasspath) > "$jvm/target/build.log" 2>&1; then
     echo "hexless: the build failed; the end of $jvm/target/build.log:" >&2
     tail -20 "$jvm/target/build.log" >&2
     exit 1
@@ -22,4 +52,5 @@ fi
 
 exec java --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED \
   -XX:-OmitStackTraceInFastThrow -XX:TieredStopAtLevel=1 \
+  "-Dhexless.binDir=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)" \
   -cp "$(head -1 "$cpfile"):$jvm/target/scala-2.12/classes" sigma.hexless.Main "$@"

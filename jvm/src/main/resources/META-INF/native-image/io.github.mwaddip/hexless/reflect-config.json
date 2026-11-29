@@ -18,6 +18,9 @@
   "name":"[J"
 },
 {
+  "name":"[Lio.circe.Json$JNumber;"
+},
+{
   "name":"[Ljava.lang.Class;"
 },
 {
@@ -27,6 +30,9 @@
   "name":"[Ljava.lang.String;"
 },
 {
+  "name":"[Lorg.ergoplatform.DataInput;"
+},
+{
   "name":"[Lorg.ergoplatform.ErgoBox$RegisterId;"
 },
 {
@@ -34,6 +40,9 @@
 },
 {
   "name":"[Lorg.ergoplatform.ErgoBoxCandidate;"
+},
+{
+  "name":"[Lorg.ergoplatform.Input;"
 },
 {
   "name":"[Lscala.Tuple2;"
@@ -49,6 +58,12 @@
 },
 {
   "name":"[Lsigma.Header;"
+},
+{
+  "name":"[Lsigma.ast.ArithOp$OperationImpl;"
+},
+{
+  "name":"[Lsigma.ast.ArithOpCompanion;"
 },
 {
   "name":"[Lsigma.ast.BlockItem;"
@@ -181,6 +196,7 @@
 },
 {
   "name":"sigma.ast.Apply",
+  "allDeclaredFields":true,
   "queryAllPublicConstructors":true,
   "fields":[{"name":"MODULE$"}],
   "methods":[{"name":"<init>","parameterTypes":["sigma.ast.Value","scala.collection.IndexedSeq"] }]
@@ -202,17 +218,34 @@
   "allDeclaredFields":true
 },
 {
+  "name":"sigma.ast.FuncValue",
+  "allDeclaredFields":true
+},
+{
   "name":"sigma.ast.GE",
   "allDeclaredFields":true
 },
 {
   "name":"sigma.ast.GT",
+  "allDeclaredFields":true,
   "queryAllPublicConstructors":true,
   "fields":[{"name":"MODULE$"}],
   "methods":[{"name":"<init>","parameterTypes":["sigma.ast.Value","sigma.ast.Value"] }]
 },
 {
+  "name":"sigma.ast.GetVar",
+  "allDeclaredFields":true
+},
+{
   "name":"sigma.ast.Height$",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.MethodCall",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.ast.OptionGet",
   "allDeclaredFields":true
 },
 {
@@ -238,12 +271,25 @@
   "allDeclaredFields":true
 },
 {
+  "name":"sigma.ast.ValUse",
+  "allDeclaredFields":true
+},
+{
+  "name":"sigma.compiler.ir.wrappers.sigma.Colls$CollBuilder",
+  "methods":[{"name":"fromItems","parameterTypes":["scala.collection.Seq","sigma.compiler.ir.TypeDescs$Elem"] }]
+},
+{
   "name":"sigma.compiler.ir.wrappers.sigma.SigmaDsl$Context",
   "methods":[{"name":"HEIGHT","parameterTypes":[] }]
 },
 {
   "name":"sigma.compiler.ir.wrappers.sigma.SigmaDsl$SigmaDslBuilder",
   "methods":[{"name":"sigmaProp","parameterTypes":["sigma.compiler.ir.Base$Ref"] }]
+},
+{
+  "name":"sigma.compiler.ir.wrappers.sigma.impl.CollsDefs$CollCls$CollElem",
+  "queryAllPublicConstructors":true,
+  "methods":[{"name":"<init>","parameterTypes":["sigma.compiler.ir.wrappers.sigma.impl.CollsDefs$CollCls","sigma.compiler.ir.TypeDescs$Elem"] }]
 },
 {
   "name":"sun.security.provider.DSA$SHA1withDSA",

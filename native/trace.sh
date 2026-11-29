@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# native/trace.sh <main-class> <args-file>...
-#   Runs <main-class> on GraalVM 21 with the native-image agent once per <args-file>, merging the
-#   captured reflection / resource / proxy configs into
-#   jvm/src/main/resources/META-INF/native-image/io.github.mwaddip/hexless/.
+# native/trace.sh
+#   Runs sigma.hexless.Main on GraalVM 21 with the native-image agent once per golden case
+#   under tests/cases/, merging the captured reflection / resource / proxy configs into
+#   jvm/src/main/resources/META-INF/native-image/io.github.mwaddip/hexless/. This covers every
+#   path native/build.sh will reach at run time: eval's lenient deserialization, tx JSON through
+#   circe + JsonCodecs, the compiler, `map`, and so on.
 #
-#   Each args-file holds one argument per line (an empty file means no arguments).
-#   Full classpath (no trimming): the trace must observe every path the JVM might walk.
+#   Each case directory holds args (one per line, $ROOT = the repository root) and optionally
+#   stdin; the trace runs with the same substitution and the same stdin so every byte the Main
+#   command would read during a real run is also read during the trace.
+#
+#   Full classpath (no trimming): the trace must observe every path the JVM might walk, even
+#   paths that the native image itself will not include.
+#
+#   The script starts from a clean slate: it wipes the merged config directory first so a
+#   previous trace does not leave stale entries.
 set -euo pipefail
-if [ "$#" -lt 2 ]; then echo "usage: $0 <main-class> <args-file>..." >&2; exit 2; fi
-main="$1"; shift
-
 root="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 jvm="$root/jvm"
 cpfile="$jvm/target/hexless-classpath.txt"
+main="sigma.hexless.Main"
 
 if [ ! -f "$cpfile" ]; then
   echo "$0: $cpfile missing; run bin/hexless once to build it" >&2
@@ -21,18 +28,45 @@ fi
 
 cp="$(head -1 "$cpfile"):$jvm/target/scala-2.12/classes"
 cfgdir="$jvm/src/main/resources/META-INF/native-image/io.github.mwaddip/hexless"
+# The map is required by `map` cases; require it here too, so those traces actually exercise
+# the map readers. HEXLESS_MAP overrides the default location (jvm/target/map).
+map="${HEXLESS_MAP:-$jvm/target/map}"
+if [ ! -d "$map" ]; then
+  echo "$0: no map directory at $map (set HEXLESS_MAP or run bin/hexless-map-build)" >&2
+  exit 1
+fi
+export HEXLESS_MAP="$map"
+
+# Start from a clean merged config so a previous trace does not keep stale entries.
+rm -rf "$cfgdir"
 mkdir -p "$cfgdir"
 
-for args_file in "$@"; do
-  if [ ! -f "$args_file" ]; then
-    echo "$0: args file $args_file not found" >&2
+cases_dir="$root/tests/cases"
+[ -d "$cases_dir" ] || { echo "$0: no $cases_dir" >&2; exit 1; }
+total=0
+for dir in "$cases_dir"/*/; do
+  name="$(basename "$dir")"
+  req=""
+  [ -f "$dir/requires" ] && req="$(tr -d '[:space:]' < "$dir/requires")"
+  if [ -n "$req" ] && [ "$req" != "map" ]; then
+    echo "$0: case $name: unknown requires '$req'" >&2
     exit 1
   fi
-  mapfile -t args < "$args_file"
-  echo ">> tracing $main with args from $args_file (${#args[@]} argument(s))"
+  # Read args with $ROOT substitution.
+  args=()
+  while IFS= read -r line || [ -n "$line" ]; do args+=("${line//\$ROOT/$root}"); done < "$dir/args"
+  stdin=/dev/null
+  [ -f "$dir/stdin" ] && stdin="$dir/stdin"
+  echo ">> trace $name (${#args[@]} argument(s)$([ "$stdin" != "/dev/null" ] && echo ", with stdin"))"
+  # The command may exit non-zero on purpose (golden cases include usage errors, truncation,
+  # missing files). The trace captures reflection either way; we never want a bad-input case to
+  # abort the batch. Redirect stdout/stderr so a run's output does not drown the progress log.
   mise exec java@oracle-graalvm-21.0.12 -- java \
     --add-opens java.base/java.lang=ALL-UNNAMED \
     --add-opens java.base/java.util=ALL-UNNAMED \
     "-agentlib:native-image-agent=config-merge-dir=$cfgdir" \
-    -cp "$cp" "$main" "${args[@]}"
+    -cp "$cp" "$main" "${args[@]}" < "$stdin" > /dev/null 2>&1 || true
+  total=$((total + 1))
 done
+
+echo "$0: traced $total case(s); merged config at $cfgdir"

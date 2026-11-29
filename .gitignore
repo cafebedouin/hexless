@@ -2,3 +2,4 @@ jvm/target/
 jvm/project/target/
 jvm/project/project/
 native/out/
+native/ast-fields.json

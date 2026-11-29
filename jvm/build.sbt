@@ -4,9 +4,14 @@
 //
 //   sbt --batch compile writeClasspath    # bin/hexless runs this itself on first use and after a source change
 //
-// Another sigma-state version: sbt -Dhexless.sigma=6.0.6 ... (the map then needs that tag's source too).
+// Another sigma-state version:
+//   sbt -Dhexless.sigma=6.0.6 ...                 (the map then needs that tag's source too)
+//   HEXLESS_SIGMA_VERSION=6.0.6 sbt ...           (same, as an env var for the release and launcher wrappers)
+// Locally-published checkout: HEXLESS_SIGMA_SRC=/path/to/checkout bin/hexless ...   (see scripts/local-sigma.sh)
 
-val sigmaVersion = sys.props.getOrElse("hexless.sigma", "6.0.7")
+val sigmaVersion = sys.props.get("hexless.sigma")
+  .orElse(sys.env.get("HEXLESS_SIGMA_VERSION"))
+  .getOrElse("6.0.7")
 
 ThisBuild / scalaVersion := "2.12.20"
 ThisBuild / organization := "io.github.mwaddip"

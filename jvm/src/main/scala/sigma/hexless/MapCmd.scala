@@ -64,13 +64,18 @@ object MapCmd extends Main.Command {
     }
   }
 
-  /** Locates the map directory: $HEXLESS_MAP, then <binary dir>/../share/hexless/map, then jvm/target/map (walked up). */
+  /** Locates the map directory: $HEXLESS_MAP, then <binary dir>/../share/hexless/map, then jvm/target/map (walked up).
+    *
+    * In a native image, <binary dir> is the directory of the running executable, discovered via
+    * GraalVM's ProcessProperties (or /proc/self/exe on Linux as a fallback). On the JVM, the launcher
+    * may set it through -Dhexless.binDir=...; otherwise we skip the share/ lookup and fall through to
+    * the in-repo jvm/target/map walk-up.
+    */
   private def findMapDir(): Option[Path] = {
     sys.env.get("HEXLESS_MAP").filter(_.nonEmpty).map(Paths.get(_).toAbsolutePath.normalize)
       .filter(Files.isDirectory(_))
       .orElse {
-        // <binary dir> is the directory of the current executable. On the JVM we don't have one; fall through.
-        val binDir = sys.props.get("hexless.binDir").map(Paths.get(_))
+        val binDir = sys.props.get("hexless.binDir").map(Paths.get(_)).orElse(detectNativeBinDir())
         binDir.map(_.resolve("..").resolve("share").resolve("hexless").resolve("map").normalize)
           .filter(Files.isDirectory(_))
       }
@@ -80,6 +85,31 @@ object MapCmd extends Main.Command {
           .map(_.resolve("jvm").resolve("target").resolve("map"))
           .find(Files.isDirectory(_))
       }
+  }
+
+  /** In a native image, the running executable's directory; on the JVM, None. Uses only reflection so
+    * `org.graalvm.nativeimage.*` does not need to be on the JVM classpath. */
+  private def detectNativeBinDir(): Option[Path] = {
+    val inImage = try {
+      val cls = Class.forName("org.graalvm.nativeimage.ImageInfo")
+      cls.getMethod("inImageRuntimeCode").invoke(null).asInstanceOf[java.lang.Boolean].booleanValue()
+    } catch { case _: Throwable => false }
+    if (!inImage) return None
+
+    val fromGraal = try {
+      val cls = Class.forName("org.graalvm.nativeimage.ProcessProperties")
+      Option(cls.getMethod("getExecutableName").invoke(null).asInstanceOf[String])
+        .map(p => Paths.get(p).toAbsolutePath.getParent)
+    } catch { case _: Throwable => None }
+
+    fromGraal.orElse {
+      // Linux fallback: /proc/self/exe is a symlink to the running binary.
+      try {
+        val exe = Paths.get("/proc/self/exe")
+        if (Files.isSymbolicLink(exe)) Some(Files.readSymbolicLink(exe).toAbsolutePath.getParent)
+        else None
+      } catch { case _: Throwable => None }
+    }
   }
 
   // ---- query implementations (match map/query.py line by line) --------------

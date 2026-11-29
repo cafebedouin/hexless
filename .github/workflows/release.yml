@@ -1,0 +1,132 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.oa }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runs-on: ubuntu-latest
+            oa: linux-x86_64
+            upload_scala: true
+          - runs-on: ubuntu-24.04-arm
+            oa: linux-arm64
+            upload_scala: false
+          - runs-on: macos-14
+            oa: macos-arm64
+            upload_scala: false
+    runs-on: ${{ matrix.runs-on }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up GraalVM 21
+        uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm-community
+          java-version: "21"
+          native-image-job-reports: "true"
+
+      - name: Set up sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Cache ~/.ivy2 and ~/.sbt
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.ivy2/cache
+            ~/.sbt
+            ~/.cache/coursier
+          key: sbt-${{ runner.os }}-${{ matrix.oa }}-${{ hashFiles('jvm/build.sbt', 'jvm/project/plugins.sbt', 'jvm/project/build.properties') }}
+          restore-keys: |
+            sbt-${{ runner.os }}-${{ matrix.oa }}-
+
+      - name: Derive release version
+        id: ver
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: JVM tests
+        working-directory: jvm
+        run: sbt --batch test
+
+      - name: Prime classpath
+        working-directory: jvm
+        run: sbt --batch compile writeClasspath
+
+      - name: Read sigma-state version
+        id: sigma
+        shell: bash
+        run: |
+          sigma="$(sed -n '2p' jvm/target/hexless-classpath.txt)"
+          echo "version=$sigma" >> "$GITHUB_OUTPUT"
+
+      - name: Clone sigma-state at v${{ steps.sigma.outputs.version }}
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "v${{ steps.sigma.outputs.version }}" \
+            https://github.com/ScorexFoundation/sigmastate-interpreter \
+            "$HOME/sigma-src"
+
+      - name: Build the reader-flow map
+        shell: bash
+        run: bin/hexless-map-build "$HOME/sigma-src"
+
+      - name: Package hexless-scala (JVM extra)
+        if: matrix.upload_scala
+        working-directory: jvm
+        run: sbt --batch assembly
+
+      - name: Trace all golden cases
+        shell: bash
+        run: native/trace.sh
+
+      - name: Generate ast-fields reflection config
+        shell: bash
+        run: native/ast-fields.sh
+
+      - name: Build the native binary
+        shell: bash
+        run: native/build.sh
+
+      - name: Smoke-test the native binary
+        shell: bash
+        run: native/smoke.sh native/out/hexless
+
+      - name: Package the tarball
+        shell: bash
+        run: scripts/package.sh ${{ matrix.oa }} ${{ steps.ver.outputs.version }}
+
+      - name: Verify the packaged bin/hexless finds the map
+        shell: bash
+        run: |
+          work="$(mktemp -d)"
+          tar -C "$work" -xzf "native/out/hexless-${{ steps.ver.outputs.version }}-${{ matrix.oa }}.tar.gz"
+          "$work/hexless-${{ steps.ver.outputs.version }}-${{ matrix.oa }}/bin/hexless" \
+            map callers 'ValDefSerializer.parse' > /tmp/packaged.txt
+          diff /tmp/packaged.txt tests/cases/map-callers/stdout
+
+      - name: Upload the native tarball
+        uses: softprops/action-gh-release@v2
+        with:
+          files: native/out/hexless-${{ steps.ver.outputs.version }}-${{ matrix.oa }}.tar.gz
+
+      - name: Upload hexless-scala.jar and launcher
+        if: matrix.upload_scala
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            jvm/target/hexless-scala.jar
+            bin/hexless-scala
