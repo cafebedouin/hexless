@@ -18,7 +18,7 @@ object Pretty {
   }
 
   /** A type as ErgoScript writes it: Int, Coll[Byte], (Int, Boolean), Option[Box]. */
-  def tpe(t: SType): String = Try(t.toTermString).getOrElse(String.valueOf(t))
+  def tpe(t: SType): String = Try(t.toTermString.replaceAll(",(?! )", ", ")).getOrElse(String.valueOf(t))
 
   /** Data, as a constant holds it: 42, 7L, Coll[Byte](0a0b), Coll(1, 2), (1, true), Some(..), Box(..). */
   def data(v: Any): String = cut(dataInner(v))
