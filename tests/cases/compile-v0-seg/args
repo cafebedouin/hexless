@@ -1,0 +1,5 @@
+compile
+sigmaProp(HEIGHT > 100)
+--version
+0
+--segregate

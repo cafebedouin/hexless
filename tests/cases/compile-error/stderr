@@ -1,0 +1,3 @@
+hexless compile: line 1: sigmaProp(HEIGHT >
+                          ^
+Syntax error: Parsed.Failure(Position 1:19, found "")
