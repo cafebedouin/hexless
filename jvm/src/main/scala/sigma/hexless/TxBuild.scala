@@ -28,9 +28,11 @@ object TxBuild {
         case Array(k, v) =>
           val n = scala.util.Try(k.trim.toInt).toOption.filter(i => i >= 0 && i <= 255).getOrElse(Cli.usage(s"a variable id is 0..255, not '$k'"))
           if (m.contains(n)) Cli.usage(s"variable $n is given twice for one input")
-          val c = try Tx.inContext(act, tv, false)(Cli.readConstant(v)) catch {
-            case t: Throwable if !t.isInstanceOf[VirtualMachineError] => Cli.usage(s"variable $n: ${Cli.errText(t)}")
-          }
+          val c = Tx.inContext(act, tv, false)(
+            try Cli.readConstant(v) catch {
+              case e: Cli.UsageError => throw e
+              case t: Throwable if !t.isInstanceOf[VirtualMachineError] => throw new IllegalArgumentException(s"variable $n is not a constant", t)
+            })
           m + (n -> (c: EvaluatedValue[_ <: SType]))
         case _ => Cli.usage(s"an input's extension value is <var id>=<hex>, not '$kv'")
       }

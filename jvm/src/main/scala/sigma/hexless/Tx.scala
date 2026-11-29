@@ -153,6 +153,8 @@ object Tx extends Main.Command {
         if (a.positionals.nonEmpty) Cli.usage("a transaction hex to read and the flags that build one cannot be given together")
         if (a.strs("--from-json").nonEmpty && Seq("--input", "--data-input", "--output").exists(o => a.strs(o).nonEmpty))
           Cli.usage("--from-json builds the whole transaction; it takes no --input, --data-input or --output")
+        val stdinUses = (a.strs("--input") ++ a.strs("--data-input") ++ a.strs("--output") ++ a.strs("--from-json")).count(_ == "-")
+        if (stdinUses > 1) Cli.usage(s"stdin (-) is given $stdinUses times; it can be read once")
         TxBuild.run(a)
       } else {
         if (a.flag("--id") || a.flag("--show")) Cli.usage("--id and --show belong to building a transaction")
