@@ -30,4 +30,20 @@ object Contexts {
       ErgoLikeTransaction(IndexedSeq(), IndexedSeq()), 0, ContextExtension(vars), ValidationRules.currentSettings,
       DefaultEvalSettings.scriptCostLimitInEvaluator, 0L, activated.toByte).withErgoTreeVersion(tree.version)
   }
+
+  /** The group generator's encoding, the miner key when none is given. */
+  def defaultMinerPk: Array[Byte] = dummyPubkey
+
+  /** Input `index` of `tx` as the reference builds its context when validating it: `boxes` are the boxes the inputs spend
+    * (in input order), `dataBoxes` those the data inputs read; the pre-header is `CPreHeader(blockVersion, parent id zeros,
+    * timestamp, nBits 0, height, minerPk, no votes)`; no headers; the extension is that input's own; SELF is `boxes(index)`
+    * and the tree's version is attached as the evaluator needs it. */
+  def forInput(tx: ErgoLikeTransaction, boxes: IndexedSeq[ErgoBox], dataBoxes: IndexedSeq[ErgoBox], index: Int, height: Int,
+               timestamp: Long, minerPk: Array[Byte], blockVersion: Byte, activated: Int): ErgoLikeContext = {
+    val preHeader = CPreHeader(blockVersion, parentId = Colls.fromArray(Array.fill[Byte](32)(0)), timestamp = timestamp, nBits = 0, height = height,
+      minerPk = GroupElementSerializer.parse(SigmaSerializer.startReader(minerPk)).toGroupElement, votes = Colls.emptyColl[Byte])
+    new ErgoLikeContext(AvlTreeData.dummy, Colls.emptyColl[Header], preHeader, dataBoxes, boxes, tx, index,
+      tx.inputs(index).spendingProof.extension, ValidationRules.currentSettings,
+      DefaultEvalSettings.scriptCostLimitInEvaluator, 0L, activated.toByte).withErgoTreeVersion(boxes(index).ergoTree.version)
+  }
 }

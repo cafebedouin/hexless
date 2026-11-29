@@ -42,13 +42,18 @@ object Cli {
     sb.toString
   }
 
+  /** The text of an argument: itself, a `@file`'s contents, or all of stdin for `-`. */
+  def readText(arg: String): String =
+    if (arg == "-") readStdin()
+    else if (arg.startsWith("@")) {
+      try new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8)
+      catch { case _: java.io.IOException => usage(s"cannot read the file ${arg.drop(1)}") }
+    } else arg
+
   /** Bytes from a hex argument, `@file` holding hex, or `-` (stdin). Whitespace, upper case and a leading 0x are accepted. */
   def readHex(arg: String, what: String = "hex"): Array[Byte] = {
     if (arg == null || arg.isEmpty) usage(s"missing $what")
-    val raw =
-      if (arg == "-") readStdin()
-      else if (arg.startsWith("@")) new String(Files.readAllBytes(Paths.get(arg.drop(1))), StandardCharsets.UTF_8)
-      else arg
+    val raw = readText(arg)
     val h0 = raw.replaceAll("\\s", "").toLowerCase
     val h = if (h0.startsWith("0x")) h0.drop(2) else h0
     if (!h.matches("([0-9a-f]{2})*")) usage(s"$what is not an even-length hex string")

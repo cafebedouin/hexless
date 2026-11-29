@@ -5,8 +5,9 @@ import scala.util.Try
 import sigma.VersionContext
 import sigma.ast.{ErgoTree, EvaluatedValue, SType, Value}
 import sigma.serialization.{ErgoTreeSerializer, SigmaSerializer}
-import org.ergoplatform.ErgoLikeContext
+import org.ergoplatform.{ErgoBox, ErgoLikeContext, ErgoLikeTransaction}
 import sigmastate.interpreter.CErgoTreeEvaluator
+import sigma.serialization.GroupElementSerializer
 import sigmastate.interpreter.CErgoTreeEvaluator.DefaultEvalSettings
 
 /** `hexless eval`: an ErgoTree's expression evaluated by the reference's CErgoTreeEvaluator. */
@@ -19,7 +20,22 @@ object Eval extends Main.Command {
       |  --var N=<hex>   context variable N (0..255): a constant's hex, type then data (`hexless value` makes it)
       |  --reg R4=<hex>  register R4..R9 of SELF, the same way
       |  --height H      the block height HEIGHT sees (default 0)
-      |  --activated N   the activated script version (default 3); a tree of a higher version is refused""".stripMargin
+      |  --activated N   the activated script version (default 3); a tree of a higher version is refused
+      |       hexless eval --tx <hex | json | @file | -> --boxes <box>... [--data-boxes <box>...] [--input N] [--height H]
+      |                    [--timestamp T] [--miner-pk <hex>] [--block-version V] [--activated N]
+      |  Runs input N's script (default 0) in the context of the transaction that spends it, as the reference builds
+      |  it when validating that input, and prints `reduces to: <TrueProp | FalseProp | the proposition>`, then
+      |  `cost: <block cost>`. The script is the tree of the box input N spends; a failure prints `error: ...`, exit 1.
+      |  --tx <...>         the transaction: its hex, the reference's JSON (signed or unsigned), a @file or - (stdin)
+      |  --boxes <box>      the boxes the inputs spend, one --boxes per input, in input order: a full box's hex or
+      |                     JSON (it has an id; a candidate is refused). Each id must equal its input's box id (exit 2)
+      |  --data-boxes <box> the boxes the data inputs read, one per data input, in order, the same way
+      |  --input N          which input runs (default 0)
+      |  --height H         the pre-header's height, HEIGHT (default 0)    --timestamp T  its timestamp (default 0)
+      |  --miner-pk <hex>   the pre-header's miner key, a group element's 33 bytes (default the group generator)
+      |  --block-version V  the pre-header's version (default activated + 1)
+      |  The pre-header's parent id is 32 zero bytes, its nBits 0; no headers; the extension is the input's own.
+      |  --activated N      the activated script version (default 3). Only one of --tx and --boxes may read stdin.""".stripMargin
 
   /** The expression the reference evaluates for `tree` (constants substituted when segregated). */
   def proposition(tree: ErgoTree): Value[SType] = tree.toProposition(tree.isConstantSegregation)
@@ -35,9 +51,89 @@ object Eval extends Main.Command {
     case i  => (s.take(i), s.drop(i + 1))
   }
 
+  /** A box from hex or the reference's JSON (text starting with `{`); a candidate is a usage error naming `what`. */
+  private def fullBox(arg: String, what: String): ErgoBox = {
+    val text = Cli.readText(arg).trim
+    val parsed = if (text.startsWith("{")) Json.parseBox(text) else Box.parse(Cli.readHex(text, s"$what's hex"))
+    parsed.fold(_ => Cli.usage(s"$what is a box candidate, with no id; give a full box (box ... --tx-id <id> --index N)"), identity)
+  }
+
+  private def txOf(arg: String): ErgoLikeTransaction = {
+    val text = Cli.readText(arg).trim
+    if (text.startsWith("{")) Json.parseTx(text) match {
+      case Right(t) => t
+      case Left(u)  => new ErgoLikeTransaction(u.inputs.map(_.inputToSign), u.dataInputs, u.outputCandidates)
+    } else {
+      val bytes = Cli.readHex(text, "the transaction hex")
+      val r = SigmaSerializer.startReader(bytes)
+      val t = ErgoLikeTransaction.serializer.parse(r)
+      if (r.position != bytes.length)
+        throw new IllegalArgumentException(s"${bytes.length - r.position} byte(s) left after the transaction (it ends at byte ${r.position} of ${bytes.length})")
+      t
+    }
+  }
+
+  /** The `--tx` form: input N's script in its transaction's context. */
+  private def runTx(a: Cli.Args): Int = {
+    if (a.positionals.nonEmpty) Cli.usage("--tx takes the tree from the box input N spends; no tree argument")
+    val stray = Seq("--var", "--reg").filter(o => a.strs(o).nonEmpty)
+    if (stray.nonEmpty) Cli.usage(s"${stray.head} belongs to the SELF-only form; with --tx the registers are the boxes' and the variables the input's")
+    val txArg = a.strs("--tx") match { case Seq(x) => x; case _ => Cli.usage("--tx is given once") }
+    val boxArgs = a.strs("--boxes")
+    val dataArgs = a.strs("--data-boxes")
+    val stdinUses = (txArg +: (boxArgs ++ dataArgs)).count(_ == "-")
+    if (stdinUses > 1) Cli.usage(s"stdin (-) is given $stdinUses times; it can be read once")
+    val activated = a.int("--activated", 3)
+    val index = a.int("--input", 0)
+    val height = a.int("--height", 0)
+    val timestamp = a.str("--timestamp").map(v => scala.util.Try(v.toLong).getOrElse(Cli.usage("--timestamp takes a number"))).getOrElse(0L)
+    val blockVersion = a.str("--block-version").map(v => scala.util.Try(v.toByte).getOrElse(Cli.usage("--block-version takes a number 0..127"))).getOrElse((activated + 1).toByte)
+    val minerPk = a.str("--miner-pk").map { h =>
+      val b = Cli.readHex(h, "the miner key hex")
+      if (b.length != 33) Cli.usage(s"the miner key is 33 bytes of hex (a group element), '$h' is ${b.length}")
+      b
+    }.getOrElse(Contexts.defaultMinerPk)
+    try {
+      val result = VersionContext.withVersions(activated.toByte, activated.toByte) {
+        val tx = txOf(txArg)
+        if (index < 0 || index >= tx.inputs.length) Cli.usage(s"--input $index: the transaction has ${tx.inputs.length} input(s)")
+        if (boxArgs.length != tx.inputs.length)
+          Cli.usage(s"the transaction has ${tx.inputs.length} input(s) and ${boxArgs.length} --boxes were given; give one per input, in input order")
+        if (dataArgs.length != tx.dataInputs.length)
+          Cli.usage(s"the transaction has ${tx.dataInputs.length} data input(s) and ${dataArgs.length} --data-boxes were given; give one per data input, in order")
+        val boxes = boxArgs.zipWithIndex.map { case (b, i) => fullBox(b, s"--boxes entry $i") }.toIndexedSeq
+        val data = dataArgs.zipWithIndex.map { case (b, i) => fullBox(b, s"--data-boxes entry $i") }.toIndexedSeq
+        boxes.zipWithIndex.foreach { case (b, i) =>
+          if (!java.util.Arrays.equals(b.id, tx.inputs(i).boxId))
+            Cli.usage(s"--boxes entry $i has id ${Cli.hex(b.id)}, but input $i of the transaction spends box ${Cli.hex(tx.inputs(i).boxId)}")
+        }
+        data.zipWithIndex.foreach { case (b, i) =>
+          if (!java.util.Arrays.equals(b.id, tx.dataInputs(i).boxId))
+            Cli.usage(s"--data-boxes entry $i has id ${Cli.hex(b.id)}, but data input $i of the transaction reads box ${Cli.hex(tx.dataInputs(i).boxId)}")
+        }
+        val ctx = Contexts.forInput(tx, boxes, data, index, height, timestamp, minerPk, blockVersion, activated)
+        val tree = boxes(index).ergoTree
+        scala.util.Try(VersionContext.withVersions(activated.toByte, tree.version) {
+          CErgoTreeEvaluator.evalToCrypto(ctx, tree, DefaultEvalSettings)
+        }).toEither
+      }
+      result match {
+        case Right(r) => println(s"reduces to: ${r.value}"); println(s"cost: ${r.cost}"); 0
+        case Left(t)  => println(s"error: ${Cli.errText(t)}"); 1
+      }
+    } catch {
+      case t: Cli.UsageError => throw t
+      case t: Json.BadJson => Cli.usage(t.getMessage)
+      case t: Throwable if !t.isInstanceOf[VirtualMachineError] => Console.err.println(s"hexless eval: ${Cli.errText(t)}"); 1
+    }
+  }
+
   def run(args: Seq[String]): Int = {
-    val a = new Cli.Args(args, Set("--var", "--reg", "--height", "--activated"))
+    val a = new Cli.Args(args, Set("--var", "--reg", "--height", "--activated", "--tx", "--boxes", "--data-boxes", "--input", "--timestamp", "--miner-pk", "--block-version"))
     a.unknownFlags(Set.empty)
+    if (a.strs("--tx").nonEmpty) return runTx(a)
+    val txOnly = Seq("--boxes", "--data-boxes", "--input", "--timestamp", "--miner-pk", "--block-version").filter(o => a.str(o).isDefined)
+    if (txOnly.nonEmpty) Cli.usage(s"${txOnly.head} belongs to the transaction form: give --tx")
     val bytes = Cli.readHex(a.positionals.headOption.orNull, "the tree hex")
     val activated = a.int("--activated", 3)
     val height = a.int("--height", 0)
