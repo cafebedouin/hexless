@@ -52,8 +52,8 @@ mkdir -p "$(dirname "$out")"
 # The analysis step registers ~27 000 reflective methods (ast-fields.json + reflect-extra.json),
 # which the default Serial GC with an auto-sized heap keeps thrashing on a memory-tight host
 # (local LLM alongside, or the 14-16 GB GitHub runners). Pin the heap and, on Linux, swap in
-# G1 GC -- the default Serial GC analysis deadlocked locally in `ReflectionDataBuilder`'s
-# ConcurrentHashMap. G1 is Linux-only in GraalVM 21's native-image (AMD64 and AArch64):
+# GC of the produced binary: serial by default (all GraalVM editions); HEXLESS_NATIVE_GC=G1 opts in on Oracle GraalVM.
+# (The builder JVM's memory is set by -J-Xmx below; --gc does not affect the build.)
 #   https://www.graalvm.org/jdk21/reference-manual/native-image/optimizations-and-performance/MemoryManagement/#g1-garbage-collector
 # so on macOS we leave the collector default and only pin the heap.
 #
@@ -66,7 +66,7 @@ mem_bytes=""
 case "$os" in
   Linux)
     mem_bytes="${HEXLESS_BUILD_MEM_BYTES:-$(($(awk '/^MemTotal:/ {print $2}' /proc/meminfo) * 1024))}"
-    gc_opt="--gc=G1"
+    gc_opt="${HEXLESS_NATIVE_GC:+--gc=$HEXLESS_NATIVE_GC}"  # GraalVM Community supports only serial/epsilon; opt in on Oracle GraalVM
     ;;
   Darwin)
     mem_bytes="${HEXLESS_BUILD_MEM_BYTES:-$(sysctl -n hw.memsize 2>/dev/null || echo 0)}"
