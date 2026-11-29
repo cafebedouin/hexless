@@ -19,6 +19,8 @@
 // The first jar is analyzed; the others only complete the class hierarchy.
 // Output: <out-dir>/methods.tsv, <out-dir>/events.tsv (formats in the README).
 
+package sigma.hexless.map;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
