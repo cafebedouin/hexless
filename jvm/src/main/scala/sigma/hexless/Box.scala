@@ -239,18 +239,18 @@ object Box extends Main.Command {
     }
     if (a.flag("--id") && which.isLeft) Cli.usage("--id needs a full box: give --tx-id (and --index)")
     val bytes = inContext(toBytes(which))
-    println(
+    // the id and the JSON are computed from the bytes (each register is written again), so under the same versions
+    println(inContext(
       if (a.flag("--id")) Cli.hex(which.right.get.id)
       else if (a.flag("--json")) which.fold(Json.candidate, Json.box)
-      else Cli.hex(bytes))
+      else Cli.hex(bytes)))
     if (a.flag("--show")) { if (show(bytes)) 0 else 1 } else 0
   }
 
   private def readMode(a: Cli.Args): Int = {
     val bytes = Cli.readHex(a.positionals.head, "the box hex")
     if (a.flag("--json")) {
-      val p = inContext(parse(bytes))
-      println(p.fold(Json.candidate, Json.box))
+      println(inContext(parse(bytes).fold(Json.candidate, Json.box)))
       0
     } else if (show(bytes)) 0 else 1
   }
