@@ -24,7 +24,12 @@ object Compile extends Main.Command {
     val version = a.int("--version", 3)
     val env: Map[String, Any] = a.strs("--env").map { kv =>
       kv.indexOf('=') match {
-        case i if i > 0 => kv.take(i) -> (Cli.readConstant(kv.drop(i + 1)): Any)
+        case i if i > 0 =>
+          val c = try Cli.readConstant(kv.drop(i + 1)) catch {
+            case t: Cli.UsageError => Cli.usage(s"--env ${kv.take(i)}: ${t.getMessage}")
+            case t: Throwable if !t.isInstanceOf[VirtualMachineError] => Cli.usage(s"--env ${kv.take(i)}: ${Cli.errText(t)}")
+          }
+          kv.take(i) -> (c: Any)
         case _ => Cli.usage(s"--env takes name=<constant hex>, not '$kv'")
       }
     }.toMap

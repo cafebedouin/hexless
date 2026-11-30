@@ -29,6 +29,9 @@ object Build extends Main.Command {
     "{",
     "import sigma.hexless.Kit._")
 
+  private def number(opt: String, v: String): Int =
+    scala.util.Try(v.toInt).getOrElse(Cli.usage(s"$opt takes a number, not '$v'"))
+
   def run(args: Seq[String]): Int = {
     var activated = 3
     var treeVersion = 3
@@ -36,11 +39,14 @@ object Build extends Main.Command {
     var i = 0
     while (i < args.length) {
       args(i) match {
-        case "--activated" if i + 1 < args.length => activated = args(i + 1).toInt; i += 1
-        case "--tree" if i + 1 < args.length      => treeVersion = args(i + 1).toInt; i += 1
+        case "--activated" if i + 1 < args.length => activated = number("--activated", args(i + 1)); i += 1
+        case "--tree" if i + 1 < args.length      => treeVersion = number("--tree", args(i + 1)); i += 1
         case "-e" if i + 1 < args.length          => code = Some(args(i + 1)); i += 1
         case "-"                                  => code = Some(scala.io.Source.stdin.mkString)
-        case f if !f.startsWith("-")              => code = Some(new String(Files.readAllBytes(Paths.get(f)), StandardCharsets.UTF_8))
+        case f if !f.startsWith("-")              =>
+          code = Some(try new String(Files.readAllBytes(Paths.get(f)), StandardCharsets.UTF_8) catch {
+            case _: java.io.IOException | _: java.nio.file.InvalidPathException => Cli.usage(s"cannot read the file $f")
+          })
         case other                                => Cli.usage(s"unknown argument $other")
       }
       i += 1
