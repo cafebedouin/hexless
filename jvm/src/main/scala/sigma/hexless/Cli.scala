@@ -33,8 +33,15 @@ object Cli {
 
   def hex(b: Array[Byte]): String = Base16.encode(b)
 
-  /** All of stdin as text (Console.in, so tests can swap it). */
+  // The reader this thread has already drained. Console.in is per thread and per Console.withIn, so a new command
+  // line run under its own reader (the golden suite) starts clean, and nothing has to be reset.
+  private val drained = new ThreadLocal[java.io.Reader]
+
+  /** All of stdin as text (Console.in, so tests can swap it). A reader is drained once: a second `-` on the same
+    * command line would get the empty string and be taken as empty input, so it is a usage error. */
   def readStdin(): String = {
+    if (drained.get eq Console.in) usage("stdin (-) is read more than once; it can be read once")
+    drained.set(Console.in)
     val sb = new StringBuilder
     val buf = new Array[Char](8192)
     var n = Console.in.read(buf)
