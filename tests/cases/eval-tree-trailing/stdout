@@ -1,0 +1,1 @@
+error: java.lang.IllegalArgumentException: 1 byte(s) left after the tree (it ends at byte 4 of 5)
