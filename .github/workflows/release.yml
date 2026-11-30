@@ -21,7 +21,7 @@ jobs:
           - runs-on: ubuntu-24.04-arm
             oa: linux-arm64
             upload_scala: false
-          - runs-on: macos-14
+          - runs-on: macos-15
             oa: macos-arm64
             upload_scala: false
     runs-on: ${{ matrix.runs-on }}
