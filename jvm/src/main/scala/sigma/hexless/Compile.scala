@@ -1,5 +1,6 @@
 package sigma.hexless
 
+import sigma.VersionContext
 
 /** `hexless compile`: ErgoScript to an ErgoTree's hex (or its address) with the reference's own compiler. */
 object Compile extends Main.Command {
@@ -25,7 +26,11 @@ object Compile extends Main.Command {
     val env: Map[String, Any] = a.strs("--env").map { kv =>
       kv.indexOf('=') match {
         case i if i > 0 =>
-          val c = try Cli.readConstant(kv.drop(i + 1)) catch {
+          // read under the versions the script is compiled under (Kit.compile): the tree version decides whether
+          // an Option or an UnsignedBigInt constant can be read
+          val c = try VersionContext.withVersions(VersionContext.current.activatedVersion, version.toByte) {
+            Cli.readConstant(kv.drop(i + 1))
+          } catch {
             case t: Cli.UsageError => Cli.usage(s"--env ${kv.take(i)}: ${t.getMessage}")
             case t: Throwable if !t.isInstanceOf[VirtualMachineError] => Cli.usage(s"--env ${kv.take(i)}: ${Cli.errText(t)}")
           }

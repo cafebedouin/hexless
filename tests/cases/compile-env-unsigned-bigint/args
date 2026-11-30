@@ -1,0 +1,4 @@
+compile
+sigmaProp(x > unsignedBigInt("1"))
+--env
+x=090105
