@@ -104,7 +104,7 @@ object Bytes extends Main.Command {
         val (where, lines) = Cli.diff(x, y)
         lines.foreach(println)
         if (where >= 0 && a.flag("--tx")) {
-          Tx.inContext(a.int("--activated", 3), a.int("--tree", 3), none = false) {
+          Tx.inContext(a.activated(), a.treeVersion(), none = false) {
             val w = Tx.walk(x)
             println(s"in transaction a, as the reference reads it: ${Tx.locate(w, where)}")
             w.stop.foreach { case (p, err) => println(s"(the reference stops reading a at byte $p: $err)") }
@@ -119,7 +119,7 @@ object Bytes extends Main.Command {
         if (fields.isEmpty) Cli.usage("walk needs at least one field")
         val r = readerAt(b, at)
         val cs = ConstantSerializer(DeserializationSigmaBuilder)
-        VersionContext.withVersions(a.int("--activated", 3).toByte, a.int("--tree", 3).toByte) {
+        VersionContext.withVersions(a.activated().toByte, a.treeVersion().toByte) {
           val failed = fields.exists { f =>
             val s = r.position
             Try[String] {

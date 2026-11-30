@@ -167,7 +167,7 @@ object Box extends Main.Command {
     val value = longArg(a, "--value").getOrElse(Cli.usage("--value is required"))
     val treeArg = a.str("--tree").getOrElse(Cli.usage("--tree is required"))
     val treeBytes = Cli.readHex(treeArg, "the tree hex")
-    val height = a.int("--height", 0)
+    val height = a.height()
     val tokens = a.strs("--token").map { t =>
       t.split(":", -1) match {
         case Array(id, amount) =>

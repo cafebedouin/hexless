@@ -5,10 +5,7 @@ same pull request.
 
 ## Command line and errors
 
-- `--activated`, `--tree`, `--version` and `--height` are not range-checked: an out-of-range value wraps
-  through `.toByte` or passes through (`compile --version -1` writes a bogus header and exits 0;
-  `--activated 300` becomes 44). It should be a usage error (exit 2); one shared check in `Cli.Args`
-  would cover every command.
+- `hexless-scala`'s own `--activated` and `--tree` are not range-checked (`--activated 300` wraps).
 - `address --tree` and `box --tree` take a tree, while other commands use `--tree N` for the tree version.
 - A repeated `--var` or `--reg` silently keeps the last one.
 - `tx --bytes` and `--no-context` are accepted but ignored when building.

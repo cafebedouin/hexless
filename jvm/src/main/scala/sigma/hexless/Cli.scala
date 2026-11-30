@@ -150,6 +150,18 @@ object Cli {
     def strs(o: String): Seq[String] = all(o)
     def str(o: String): Option[String] = opts.get(o)
     def int(o: String, dflt: Int): Int = opts.get(o).map(v => scala.util.Try(v.toInt).getOrElse(usage(s"$o takes a number"))).getOrElse(dflt)
+    /** A number that must lie in lo..hi: outside it is a usage error, never a value that wraps through `.toByte`. */
+    def ranged(o: String, dflt: Int, lo: Int, hi: Int): Int = {
+      val v = int(o, dflt)
+      if (v < lo || v > hi) usage(s"$o takes a number $lo..$hi, not ${opts.getOrElse(o, v.toString)}")
+      v
+    }
+    /** The activated script version: a non-negative byte. */
+    def activated(dflt: Int = 3): Int = ranged("--activated", dflt, 0, 127)
+    /** An ErgoTree version (`--tree`, or `--version` for `compile`): the header keeps three bits for it. */
+    def treeVersion(o: String = "--tree", dflt: Int = 3): Int = ranged(o, dflt, 0, 7)
+    /** A block height: not negative. */
+    def height(dflt: Int = 0): Int = ranged("--height", dflt, 0, Int.MaxValue)
     def positionals: Seq[String] = pos.toList
     def unknownFlags(known: Set[String]): Unit = (flags -- known - "-h" - "--help").headOption.foreach(f => usage(s"unknown option $f"))
   }

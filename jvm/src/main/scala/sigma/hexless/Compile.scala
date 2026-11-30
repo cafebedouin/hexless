@@ -21,7 +21,7 @@ object Compile extends Main.Command {
     val a = new Cli.Args(args, Set("--version", "--env"))
     a.unknownFlags(Set("--segregate", "--address", "--testnet", "--show"))
     if (a.positionals.size != 1) Cli.usage("one script expected")
-    val version = a.int("--version", 3)
+    val version = a.treeVersion("--version")
     val env: Map[String, Any] = a.strs("--env").map { kv =>
       kv.indexOf('=') match {
         case i if i > 0 => kv.take(i) -> (Cli.readConstant(kv.drop(i + 1)): Any)

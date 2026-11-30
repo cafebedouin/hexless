@@ -23,7 +23,7 @@ object Tree extends Main.Command {
     val a = new Cli.Args(args, Set("--activated"))
     a.unknownFlags(Set.empty)
     val bytes = Cli.readHex(a.positionals.headOption.orNull, "the tree hex")
-    val act = a.int("--activated", 3)
+    val act = a.activated()
     println(s"tree ${bytes.length} bytes, read under activated version $act; ranges are [start,end) byte offsets")
     if (bytes.isEmpty) { println("no bytes"); return 1 }
 

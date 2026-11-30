@@ -83,11 +83,15 @@ object Eval extends Main.Command {
     val dataArgs = a.strs("--data-boxes")
     val stdinUses = (txArg +: (boxArgs ++ dataArgs)).count(_ == "-")
     if (stdinUses > 1) Cli.usage(s"stdin (-) is given $stdinUses times; it can be read once")
-    val activated = a.int("--activated", 3)
+    val activated = a.activated()
     val index = a.int("--input", 0)
-    val height = a.int("--height", 0)
+    val height = a.height()
     val timestamp = a.str("--timestamp").map(v => scala.util.Try(v.toLong).getOrElse(Cli.usage("--timestamp takes a number"))).getOrElse(0L)
-    val blockVersion = a.str("--block-version").map(v => scala.util.Try(v.toByte).getOrElse(Cli.usage("--block-version takes a number 0..127"))).getOrElse((activated + 1).toByte)
+    val blockVersion = a.str("--block-version").map(v => scala.util.Try(v.toByte).toOption.filter(_ >= 0).getOrElse(Cli.usage(s"--block-version takes a number 0..127, not '$v'"))).getOrElse {
+      // the default block version is activated + 1, which must itself be a byte
+      if (activated == 127) Cli.usage("--activated 127 has no block version above it: give --block-version")
+      (activated + 1).toByte
+    }
     val minerPk = a.str("--miner-pk").map { h =>
       val b = Cli.readHex(h, "the miner key hex")
       if (b.length != 33) Cli.usage(s"the miner key is 33 bytes of hex (a group element), '$h' is ${b.length}")
@@ -135,8 +139,8 @@ object Eval extends Main.Command {
     val txOnly = Seq("--boxes", "--data-boxes", "--input", "--timestamp", "--miner-pk", "--block-version").filter(o => a.str(o).isDefined)
     if (txOnly.nonEmpty) Cli.usage(s"${txOnly.head} belongs to the transaction form: give --tx")
     val bytes = Cli.readHex(a.positionals.headOption.orNull, "the tree hex")
-    val activated = a.int("--activated", 3)
-    val height = a.int("--height", 0)
+    val activated = a.activated()
+    val height = a.height()
     val vars = a.strs("--var").map { s =>
       val (k, v) = pair(s, "--var")
       val id = scala.util.Try(k.toInt).toOption.filter(n => n >= 0 && n <= 255).getOrElse(Cli.usage(s"--var id must be 0..255, not '$k'"))
