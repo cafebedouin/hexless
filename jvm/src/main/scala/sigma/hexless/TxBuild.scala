@@ -26,7 +26,7 @@ object TxBuild {
     val ext = parts.tail.foldLeft(ListMap[Int, EvaluatedValue[_ <: SType]]()) { (m, kv) =>
       kv.split("=", 2) match {
         case Array(k, v) =>
-          val n = scala.util.Try(k.trim.toInt).toOption.filter(i => i >= 0 && i <= 255).getOrElse(Cli.usage(s"a variable id is 0..255, not '$k'"))
+          val n = scala.util.Try(k.trim.toInt).toOption.filter(i => i >= 0 && i <= 127).getOrElse(Cli.usage(s"a variable id is 0..127, not '$k'"))
           if (m.contains(n)) Cli.usage(s"variable $n is given twice for one input")
           val c = Tx.inContext(act, tv, false)(
             try Cli.readConstant(v) catch {

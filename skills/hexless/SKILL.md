@@ -177,7 +177,7 @@ hexless tx --from-json <file | -> [--id | --json] [--show]
 ```
 
 Building prints the transaction's bytes with empty proofs (the bytes to sign). `--input` takes
-a box id and optional context-extension values `var=hex` (var 0..255, hex a constant);
+a box id and optional context-extension values `var=hex` (var 0..127, hex a constant);
 `--output` takes a box's hex from `hexless box` (a candidate, or a full box turned back into its
 candidate), `@file`, or `-`. The reference's writer builds the token table and the indexes. `--id`
 prints the transaction id, `--json` the reference's JSON, `--from-json` builds from that JSON.
