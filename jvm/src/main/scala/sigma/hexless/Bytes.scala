@@ -46,6 +46,10 @@ object Bytes extends Main.Command {
     val a = new Cli.Args(args, Set("--at", "--activated", "--tree"))
     val pos = a.positionals
     val at = a.int("--at", 0)
+    // arguments past the ones a subcommand reads are a usage error, as in box, address, compile and value (walk takes any number of fields)
+    val most = Map("len" -> (1, "one hex"), "vlq" -> (1, "one hex"), "zz" -> (1, "one hex"), "hash" -> (1, "one hex"),
+      "enc" -> (1, "one number"), "slice" -> (3, "a hex, a start and an optional end"), "diff" -> (2, "two hex strings"))
+    for (c <- pos.headOption; (n, what) <- most.get(c) if pos.size - 1 > n) Cli.usage(s"$c takes $what")
     pos.headOption.getOrElse(Cli.usage("missing command")) match {
       case "len" =>
         a.unknownFlags(Set.empty)
