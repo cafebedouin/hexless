@@ -173,7 +173,7 @@ c0843d0008d3010000
 hexless tx <hex | @file | -> [--activated N] [--tree N] [--no-context] [--bytes] [--json]
 hexless tx --input <box id>[,<var id>=<hex>]... [--data-input <box id>]... --output <box hex | @file | ->...
            [--id | --json] [--show] [--activated N] [--tree N]
-hexless tx --from-json <file | -> [--id | --json] [--show]
+hexless tx --from-json <file | -> [--id | --json] [--show] [--activated N] [--tree N]
 ```
 
 Building prints the transaction's bytes with empty proofs (the bytes to sign). `--input` takes

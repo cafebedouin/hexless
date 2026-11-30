@@ -55,21 +55,26 @@ object TxBuild {
 
   def run(a: Cli.Args): Int = {
     val (act, tv) = (a.activated(), a.treeVersion())
-    // (bytes, id, JSON with empty proofs) of the transaction asked for
-    val (bytes, id, json) = a.str("--from-json") match {
-      case Some(src) =>
-        Tx.inContext(act, tv, false)(Json.parseTx(readJsonSource(src))) match {
-          case Right(t) => (ErgoLikeTransaction.serializer.toBytes(t), t.id: String, () => Json.tx(t))
-          case Left(u) =>
-            (ErgoLikeTransaction.bytesToSign(u), u.id: String,
-              () => Json.tx(new ErgoLikeTransaction(u.inputs.map(_.inputToSign), u.dataInputs, u.outputCandidates)))
-        }
-      case None =>
-        val tx = Kit.tx(a.strs("--input").map(input(_, act, tv)), a.strs("--data-input").map(d => Kit.dataInput(boxId(d, "a data input's box id"))),
-          a.strs("--output").map(output(_, act, tv)))
-        (Tx.inContext(act, tv, false)(ErgoLikeTransaction.serializer.toBytes(tx)), tx.id: String, () => Json.tx(tx))
+    // the bytes, and the id or JSON when asked for, all under --activated/--tree: a register's or extension
+    // value's bytes can depend on the tree version, and the id and JSON are computed from the bytes
+    val (bytes, line) = Tx.inContext(act, tv, false) {
+      // (bytes, id, JSON with empty proofs) of the transaction asked for
+      val (bytes, id, json) = a.str("--from-json") match {
+        case Some(src) =>
+          Json.parseTx(readJsonSource(src)) match {
+            case Right(t) => (ErgoLikeTransaction.serializer.toBytes(t), () => t.id: String, () => Json.tx(t))
+            case Left(u) =>
+              (ErgoLikeTransaction.bytesToSign(u), () => u.id: String,
+                () => Json.tx(new ErgoLikeTransaction(u.inputs.map(_.inputToSign), u.dataInputs, u.outputCandidates)))
+          }
+        case None =>
+          val tx = Kit.tx(a.strs("--input").map(input(_, act, tv)), a.strs("--data-input").map(d => Kit.dataInput(boxId(d, "a data input's box id"))),
+            a.strs("--output").map(output(_, act, tv)))
+          (ErgoLikeTransaction.serializer.toBytes(tx), () => tx.id: String, () => Json.tx(tx))
+      }
+      (bytes, if (a.flag("--id")) id() else if (a.flag("--json")) json() else Cli.hex(bytes))
     }
-    println(if (a.flag("--id")) id else if (a.flag("--json")) json() else Cli.hex(bytes))
+    println(line)
     if (a.flag("--show")) Tx.show(bytes, act, tv, false, false) else 0
   }
 }
