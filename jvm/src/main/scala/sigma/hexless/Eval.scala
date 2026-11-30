@@ -138,6 +138,7 @@ object Eval extends Main.Command {
     if (a.strs("--tx").nonEmpty) return runTx(a)
     val txOnly = Seq("--boxes", "--data-boxes", "--input", "--timestamp", "--miner-pk", "--block-version").filter(o => a.str(o).isDefined)
     if (txOnly.nonEmpty) Cli.usage(s"${txOnly.head} belongs to the transaction form: give --tx")
+    if (a.positionals.size > 1) Cli.usage("one tree hex expected")
     val bytes = Cli.readHex(a.positionals.headOption.orNull, "the tree hex")
     val activated = a.activated()
     val height = a.height()

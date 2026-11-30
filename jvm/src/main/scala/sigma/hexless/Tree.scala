@@ -22,6 +22,7 @@ object Tree extends Main.Command {
   def run(args: Seq[String]): Int = {
     val a = new Cli.Args(args, Set("--activated"))
     a.unknownFlags(Set.empty)
+    if (a.positionals.size > 1) Cli.usage("one tree hex expected")
     val bytes = Cli.readHex(a.positionals.headOption.orNull, "the tree hex")
     val act = a.activated()
     println(s"tree ${bytes.length} bytes, read under activated version $act; ranges are [start,end) byte offsets")

@@ -161,6 +161,7 @@ object Tx extends Main.Command {
         TxBuild.run(a)
       } else {
         if (a.flag("--id") || a.flag("--show")) Cli.usage("--id and --show belong to building a transaction")
+        if (a.positionals.size > 1) Cli.usage("one transaction hex expected")
         val bytes = Cli.readHex(a.positionals.headOption.orNull, "the transaction hex")
         val (act, tv, none) = (a.activated(), a.treeVersion(), a.flag("--no-context"))
         if (a.flag("--json")) readJson(bytes, act, tv, none) else show(bytes, act, tv, none, a.flag("--bytes"))
