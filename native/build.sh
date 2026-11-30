@@ -33,7 +33,7 @@ if [ ! -f "$cpfile" ]; then
 fi
 
 # Trim scala-compiler and asm* jars from the classpath, then append the compiled classes.
-cp="$(head -1 "$cpfile" | tr ':' '\n' | grep -v -E '/(scala-compiler|asm|asm-tree|asm-analysis)[^/]*\.jar$' | paste -sd:)"
+cp="$(head -1 "$cpfile" | tr ':' '\n' | grep -v -E '/(scala-compiler|asm|asm-tree|asm-analysis)[^/]*\.jar$' | paste -sd: -)"
 cp="$cp:$jvm/target/scala-2.12/classes"
 
 # Reflection config: ast-fields.json plus the historical reflect-extra.json. Both files are
