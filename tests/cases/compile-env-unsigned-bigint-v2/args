@@ -1,0 +1,6 @@
+compile
+sigmaProp(x > unsignedBigInt("1"))
+--version
+2
+--env
+x=090105
