@@ -16,7 +16,7 @@ object Eval extends Main.Command {
     """usage: hexless eval <tree hex | @file> [--var N=<hex>]... [--reg R<n>=<hex>]... [--height H] [--activated N]
       |  Evaluates the tree's expression in a context holding only SELF (value 1000000, creation height 0, no
       |  tokens, the --reg registers R4..R9; no other boxes, no headers). Prints `value: <data> : <type>` and
-      |  `cost: <block cost>`; a failure prints `error: ...` and exits 1.
+      |  `cost: <block cost>`; a failure, or bytes after the tree, prints `error: ...` and exits 1.
       |  --var N=<hex>   context variable N (0..127): a constant's hex, type then data (`hexless value` makes it)
       |  --reg R4=<hex>  register R4..R9 of SELF, the same way
       |  --height H      the block height HEIGHT sees (default 0)
@@ -154,7 +154,11 @@ object Eval extends Main.Command {
     try {
       // the tree is read leniently (any root type, as `hexless tree` shows first), the values in the activated version, as the reference reads them
       val result = VersionContext.withVersions(activated.toByte, activated.toByte) {
-        val tree = ErgoTreeSerializer.DefaultSerializer.deserializeErgoTree(SigmaSerializer.startReader(bytes), SigmaSerializer.MaxPropositionSize, false)
+        val r = SigmaSerializer.startReader(bytes)
+        val tree = ErgoTreeSerializer.DefaultSerializer.deserializeErgoTree(r, SigmaSerializer.MaxPropositionSize, false)
+        // bytes after the tree are an error, as `hexless address` reports them
+        if (r.position != bytes.length)
+          throw new IllegalArgumentException(s"${bytes.length - r.position} byte(s) left after the tree (it ends at byte ${r.position} of ${bytes.length})")
         val constant = (h: String) => Cli.readConstant(h): EvaluatedValue[SType]
         val ctx = Contexts.selfOnly(tree, regs.map { case (n, h) => n -> constant(h) }.toMap,
           vars.map { case (k, h) => k -> constant(h) }.toMap, height, activated)

@@ -273,7 +273,7 @@ hexless eval --tx <hex | json | @file | -> --boxes <box>... [--data-boxes <box>.
 
 First form: the tree's expression in a context holding only SELF (value 1000000, creation height
 0, no tokens, registers from `--reg`, context variables from `--var`, HEIGHT from `--height`,
-default 0); prints `value: <data> : <type>` and `cost:`.
+default 0); prints `value: <data> : <type>` and `cost:`. Bytes after the tree are an error (exit 1).
 
 Second form: input N's script (default 0) in the context of the transaction that spends it, as
 the reference builds it when validating that input. `--boxes` gives the boxes the inputs spend,
