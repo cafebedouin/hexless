@@ -15,7 +15,7 @@ object Address extends Main.Command {
       |  `public key <hex>`. A tree prints its address. The argument is an address when it decodes with a valid
       |  checksum under either network; otherwise it must be tree hex. --address and --tree force a reading.
       |  --testnet   the network of the address made from a tree (default mainnet); an address carries its own
-      |  --activated N   the activated script version the tree is read under (default 3)
+      |  --activated N   the activated script version a tree, given as hex or inside an address, is read under (default 3)
       |  A tree is parsed by the reference's deserializer first; bytes after it, or a tree that is no address
       |  (a root that is not a SigmaProp), are an error (exit 1). A broken address or hex is a usage error (exit 2).""".stripMargin
 
@@ -43,7 +43,10 @@ object Address extends Main.Command {
     (if (h.startsWith("0x")) h.drop(2) else h).matches("([0-9a-f]{2})*")
   }
 
-  private def fromAddress(a: ErgoAddress, prefix: Byte): Unit = {
+  private def fromAddress(s: String, prefix: Byte, activated: Int): Unit = VersionContext.withVersions(activated.toByte, activated.toByte) {
+    // decoded again under the activated version, as fromTree reads a tree: from activated version 2 the reference
+    // refuses a P2S tree whose version is above it
+    val a = ErgoAddressEncoder(prefix).fromString(s).get
     println(Cli.hex(a.script.bytes))
     println(s"network ${if (prefix == ErgoAddressEncoder.TestnetNetworkPrefix) "testnet" else "mainnet"}")
     a match {
@@ -81,7 +84,7 @@ object Address extends Main.Command {
       if (s.isEmpty) Cli.usage("missing the address or tree hex")
       if (a.flag("--tree")) fromTree(s, a.flag("--testnet"), activated)
       else decode(s) match {
-        case Some((addr, prefix)) => fromAddress(addr, prefix)
+        case Some((_, prefix)) => fromAddress(s, prefix, activated)
         case None if a.flag("--address") => Cli.usage("not an address: Base58 with a valid checksum under mainnet or testnet expected")
         case None if !isHex(s) => Cli.usage("neither an address with a valid checksum nor an even-length hex string")
         case None => fromTree(s, a.flag("--testnet"), activated)
