@@ -10,14 +10,18 @@ on:
       ref:
         description: branch or commit to build
         required: true
+      runner:
+        description: macOS runner label (macos-15 is arm64, as upstream's release; macos-15-intel when arm64 capacity is short)
+        required: false
+        default: macos-15
 
 concurrency:
-  group: macos-check-${{ inputs.ref }}
+  group: macos-check-${{ inputs.ref }}-${{ inputs.runner }}
   cancel-in-progress: false
 
 jobs:
-  macos-arm64:
-    runs-on: macos-15
+  macos:
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     steps:
       - name: Check out
@@ -42,9 +46,9 @@ jobs:
             ~/.ivy2/cache
             ~/.sbt
             ~/.cache/coursier
-          key: sbt-${{ runner.os }}-macos-arm64-${{ hashFiles('jvm/build.sbt', 'jvm/project/plugins.sbt', 'jvm/project/build.properties') }}
+          key: sbt-${{ runner.os }}-${{ inputs.runner }}-${{ hashFiles('jvm/build.sbt', 'jvm/project/plugins.sbt', 'jvm/project/build.properties') }}
           restore-keys: |
-            sbt-${{ runner.os }}-macos-arm64-
+            sbt-${{ runner.os }}-${{ inputs.runner }}-
 
       - name: JVM tests
         working-directory: jvm
