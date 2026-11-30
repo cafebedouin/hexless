@@ -11,6 +11,7 @@ import org.ergoplatform.ErgoBox.{BoxId, TokenId}
 import sigma.{Colls, VersionContext}
 import sigma.data.Digest32Coll
 import sigma.serialization.SigmaSerializer
+import sigma.util.safeNewArray
 
 /** `hexless tx`: a transaction's bytes element by element, read the way the reference's
   * ErgoLikeTransactionSerializer.parse reads them (ErgoLikeTransaction.scala), each with its byte range. */
@@ -75,7 +76,9 @@ object Tx extends Main.Command {
       }
       s = r.position
       val nTok = r.getUIntExact
-      val tokens: Array[TokenId] = Array.fill(nTok)(Digest32Coll @@@ Colls.fromArray(r.getBytes(TokenId.size)))
+      // as the reference's parser: safeNewArray refuses a count above its limit before anything is allocated
+      val tokens: Array[TokenId] = safeNewArray[TokenId](nTok)
+      for (i <- 0 until nTok) tokens(i) = Digest32Coll @@@ Colls.fromArray(r.getBytes(TokenId.size))
       el(s, s"token table: $nTok${if (nTok > 0) tokens.map(t => Cli.hex(t.toArray)).mkString(" (", ", ", ")") else ""}")
       s = r.position
       val nOut = r.getUShort()

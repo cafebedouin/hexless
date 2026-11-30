@@ -1,0 +1,4 @@
+tx 7 bytes, under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,1)        inputs: 0
+[1,2)        data inputs: 0
+!! the reference stopped at byte 7: java.lang.RuntimeException: Cannot allocate array of sigma.Coll with 2147483647 items: max limit is 100000
