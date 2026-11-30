@@ -16,7 +16,7 @@ object ValueCmd extends Main.Command {
       |  --show          after the hex, print what `value -d` prints for it
       |  -d              decode: print `<data> : <type>`; bytes left after the constant are an error (exit 1)
       |  --activated N   the activated script version (default 3)
-      |  --tree N        the script version the expression is compiled and evaluated under (default 3)
+      |  --tree N        the script version the expression is compiled, evaluated and written under (default 3)
       |  Text as Coll[Byte]: the compiler has no UTF-8 conversion; the string literal goes through Base64 instead,
       |  fromBase64("aGVsbG8=") is the bytes of `hello` (0e0568656c6c6f). Others: fromBase16("0a0b"), fromBase58(...).
       |  Errors go to stderr; exit 1 when the compiler rejects the expression or a value fails, 2 for a bad command line.""".stripMargin
@@ -64,9 +64,13 @@ object ValueCmd extends Main.Command {
         val c = VersionContext.withVersions(activated.toByte, tree.toByte) { Cli.readConstant(arg) }
         println(describe(c))
       } else {
-        val c = encode(arg, activated, tree)
-        println(Cli.hex(serializer.toBytes(c)))
-        if (a.flag("--show")) println(describe(c))
+        // written under the versions the expression was evaluated under; outside them the library default
+        // (activated 1, tree 1) applies, which cannot write an Option or an UnsignedBigInt
+        VersionContext.withVersions(activated.toByte, tree.toByte) {
+          val c = encode(arg, activated, tree)
+          println(Cli.hex(serializer.toBytes(c)))
+          if (a.flag("--show")) println(describe(c))
+        }
       }
       0
     } catch {
