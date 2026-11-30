@@ -1,0 +1,1 @@
+error: sigma.validation.ValidationException: Validation failed on ValidationRule(1019,Check the type has the declared method.) with args WrappedArray(Option[SInt$]) <- sigma.serialization.SerializerException: V6 type used in register or context var extension: Option[SInt$]

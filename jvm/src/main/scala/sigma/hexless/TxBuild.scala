@@ -7,6 +7,7 @@ import scala.collection.immutable.ListMap
 
 import org.ergoplatform.{ErgoBoxCandidate, ErgoLikeTransaction, Input, UnsignedErgoLikeTransaction}
 import org.ergoplatform.ErgoBox.BoxId
+import org.ergoplatform.validation.ValidationRules.CheckV6Type
 
 import sigma.ast.{EvaluatedValue, SType}
 
@@ -28,11 +29,15 @@ object TxBuild {
         case Array(k, v) =>
           val n = scala.util.Try(k.trim.toInt).toOption.filter(i => i >= 0 && i <= 127).getOrElse(Cli.usage(s"a variable id is 0..127, not '$k'"))
           if (m.contains(n)) Cli.usage(s"variable $n is given twice for one input")
-          val c = Tx.inContext(act, tv, false)(
-            try Cli.readConstant(v) catch {
+          val c = Tx.inContext(act, tv, false) {
+            val value = try Cli.readConstant(v) catch {
               case e: Cli.UsageError => throw e
               case t: Throwable if !t.isInstanceOf[VirtualMachineError] => throw new IllegalArgumentException(s"variable $n is not a constant", t)
-            })
+            }
+            // the reference's context-extension parser checks each value with CheckV6Type (rule 1019)
+            CheckV6Type(value)
+            value
+          }
           m + (n -> (c: EvaluatedValue[_ <: SType]))
         case _ => Cli.usage(s"an input's extension value is <var id>=<hex>, not '$kv'")
       }

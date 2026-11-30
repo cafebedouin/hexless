@@ -18,7 +18,9 @@ examples below, `$ ` is the prompt and the lines after a command are what it pri
 - **Every value is a constant's hex** (type, then data), as the reference writes a register or a
   context-extension value. That holds for `--r4`..`--r9`, `--var`, `--reg`, `--env` and an input's
   `var=hex`. `hexless value` is the one converter from an expression to that hex; `value -d`
-  goes back.
+  goes back. As a register or extension value (`--r4`..`--r9`, `--reg`, `--var`, an input's
+  `var=hex`), an Option, Header or UnsignedBigInt, also inside a collection or tuple, is refused
+  (rule 1019), as the reference's box and extension parsers refuse it.
 - **Construction commands print only the result on the first line**, so they pipe and compose in
   `$(...)`. `-` reads standard input, once per command. `--show` adds the breakdown (what the
   matching read command prints) after the first line.

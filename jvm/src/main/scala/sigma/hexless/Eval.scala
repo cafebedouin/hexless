@@ -2,6 +2,7 @@ package sigma.hexless
 
 import scala.util.Try
 
+import org.ergoplatform.validation.ValidationRules.CheckV6Type
 import sigma.VersionContext
 import sigma.ast.{ErgoTree, EvaluatedValue, SType, Value}
 import sigma.serialization.{ErgoTreeSerializer, SigmaSerializer}
@@ -18,7 +19,8 @@ object Eval extends Main.Command {
       |  tokens, the --reg registers R4..R9; no other boxes, no headers). Prints `value: <data> : <type>` and
       |  `cost: <block cost>`; a failure, or bytes after the tree, prints `error: ...` and exits 1.
       |  --var N=<hex>   context variable N (0..127): a constant's hex, type then data (`hexless value` makes it)
-      |  --reg R4=<hex>  register R4..R9 of SELF, the same way
+      |  --reg R4=<hex>  register R4..R9 of SELF, the same way. In both, an Option, Header or UnsignedBigInt (also
+      |                  inside a collection or tuple) is refused (rule 1019), as the reference's parsers refuse it
       |  --height H      the block height HEIGHT sees (default 0)
       |  --activated N   the activated script version (default 3); a tree of a higher version is refused
       |       hexless eval --tx <hex | json | @file | -> --boxes <box>... [--data-boxes <box>...] [--input N] [--height H]
@@ -159,7 +161,9 @@ object Eval extends Main.Command {
         // bytes after the tree are an error, as `hexless address` reports them
         if (r.position != bytes.length)
           throw new IllegalArgumentException(s"${bytes.length - r.position} byte(s) left after the tree (it ends at byte ${r.position} of ${bytes.length})")
-        val constant = (h: String) => Cli.readConstant(h): EvaluatedValue[SType]
+        // the reference's box and context-extension parsers check each value with CheckV6Type (rule 1019), as
+        // `hexless box` does for its register flags
+        val constant = (h: String) => { val c = Cli.readConstant(h); CheckV6Type(c); c: EvaluatedValue[SType] }
         val ctx = Contexts.selfOnly(tree, regs.map { case (n, h) => n -> constant(h) }.toMap,
           vars.map { case (k, h) => k -> constant(h) }.toMap, height, activated)
         evalValue(ctx, tree).map { vc => (vc._1, vc._2, Pretty.tpe(proposition(tree).tpe)) }

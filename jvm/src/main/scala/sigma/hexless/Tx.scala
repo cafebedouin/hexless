@@ -31,7 +31,8 @@ object Tx extends Main.Command {
       |  Build: the transaction's bytes with empty proofs, as the reference's serializer writes them (for an unsigned
       |  transaction's JSON, ErgoLikeTransaction.bytesToSign). Only the result is printed on the first line.
       |    --input id[,var=hex]...  an input spending box `id` (32 bytes of hex); each `var=hex` is a context-extension
-      |                             value, var 0..127, hex a constant (type, then data) as `hexless value` prints it
+      |                             value, var 0..127, hex a constant (type, then data) as `hexless value` prints it;
+      |                             an Option, Header or UnsignedBigInt is refused (rule 1019)
       |    --data-input id          a data input; repeatable
       |    --output box             an output: a box's hex as `hexless box` prints it (a candidate; a full box is turned
       |                             back into its candidate), a @file, or - for stdin (once); repeatable
