@@ -17,7 +17,7 @@ object Eval extends Main.Command {
       |  Evaluates the tree's expression in a context holding only SELF (value 1000000, creation height 0, no
       |  tokens, the --reg registers R4..R9; no other boxes, no headers). Prints `value: <data> : <type>` and
       |  `cost: <block cost>`; a failure prints `error: ...` and exits 1.
-      |  --var N=<hex>   context variable N (0..255): a constant's hex, type then data (`hexless value` makes it)
+      |  --var N=<hex>   context variable N (0..127): a constant's hex, type then data (`hexless value` makes it)
       |  --reg R4=<hex>  register R4..R9 of SELF, the same way
       |  --height H      the block height HEIGHT sees (default 0)
       |  --activated N   the activated script version (default 3); a tree of a higher version is refused
@@ -139,7 +139,7 @@ object Eval extends Main.Command {
     val height = a.int("--height", 0)
     val vars = a.strs("--var").map { s =>
       val (k, v) = pair(s, "--var")
-      val id = scala.util.Try(k.toInt).toOption.filter(n => n >= 0 && n <= 255).getOrElse(Cli.usage(s"--var id must be 0..255, not '$k'"))
+      val id = scala.util.Try(k.toInt).toOption.filter(n => n >= 0 && n <= 127).getOrElse(Cli.usage(s"--var id must be 0..127, not '$k'"))
       id.toByte -> v
     }
     val regs = a.strs("--reg").map { s =>
