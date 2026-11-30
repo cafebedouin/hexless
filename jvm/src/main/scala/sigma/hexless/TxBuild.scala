@@ -54,7 +54,7 @@ object TxBuild {
     }
 
   def run(a: Cli.Args): Int = {
-    val (act, tv) = (a.int("--activated", 3), a.int("--tree", 3))
+    val (act, tv) = (a.activated(), a.treeVersion())
     // (bytes, id, JSON with empty proofs) of the transaction asked for
     val (bytes, id, json) = a.str("--from-json") match {
       case Some(src) =>

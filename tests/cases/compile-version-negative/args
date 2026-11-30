@@ -1,0 +1,4 @@
+compile
+sigmaProp(HEIGHT > 100)
+--version
+-1

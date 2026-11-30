@@ -75,7 +75,7 @@ object Address extends Main.Command {
     if (a.positionals.size != 1) Cli.usage("one address or tree hex expected")
     if (a.flag("--address") && a.flag("--tree")) Cli.usage("--address and --tree exclude each other")
     val arg = a.positionals.head
-    val activated = a.int("--activated", 3)
+    val activated = a.activated()
     try {
       val s = text(arg)
       if (s.isEmpty) Cli.usage("missing the address or tree hex")

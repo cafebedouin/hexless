@@ -162,7 +162,7 @@ object Tx extends Main.Command {
       } else {
         if (a.flag("--id") || a.flag("--show")) Cli.usage("--id and --show belong to building a transaction")
         val bytes = Cli.readHex(a.positionals.headOption.orNull, "the transaction hex")
-        val (act, tv, none) = (a.int("--activated", 3), a.int("--tree", 3), a.flag("--no-context"))
+        val (act, tv, none) = (a.activated(), a.treeVersion(), a.flag("--no-context"))
         if (a.flag("--json")) readJson(bytes, act, tv, none) else show(bytes, act, tv, none, a.flag("--bytes"))
       }
     } catch {

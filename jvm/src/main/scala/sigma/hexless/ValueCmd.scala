@@ -57,8 +57,8 @@ object ValueCmd extends Main.Command {
     a.unknownFlags(Set("--show"))
     if (a.positionals.size != 1) Cli.usage(if (decode) "one constant hex expected" else "one expression expected")
     val arg = a.positionals.head
-    val activated = a.int("--activated", 3)
-    val tree = a.int("--tree", 3)
+    val activated = a.activated()
+    val tree = a.treeVersion()
     try {
       if (decode) {
         val c = VersionContext.withVersions(activated.toByte, tree.toByte) { Cli.readConstant(arg) }
