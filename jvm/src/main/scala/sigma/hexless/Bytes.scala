@@ -54,8 +54,10 @@ object Bytes extends Main.Command {
       case "slice" =>
         a.unknownFlags(Set.empty)
         val b = Cli.readHex(pos.lift(1).orNull)
-        val s = pos.lift(2).map(_.toInt).getOrElse(0)
-        val e = pos.lift(3).map(_.toInt).getOrElse(b.length)
+        def offset(i: Int, what: String, dflt: Int): Int =
+          pos.lift(i).map(v => Try(v.toInt).getOrElse(Cli.usage(s"$what takes a byte offset, not '$v'"))).getOrElse(dflt)
+        val s = offset(2, "slice <start>", 0)
+        val e = offset(3, "slice <end>", b.length)
         if (!(s >= 0 && e <= b.length && s <= e)) Cli.usage(s"range [$s,$e) is outside the ${b.length} bytes")
         println(r13(s, e) + s"${e - s} bytes: ${Cli.hex(b.slice(s, e))}"); 0
 

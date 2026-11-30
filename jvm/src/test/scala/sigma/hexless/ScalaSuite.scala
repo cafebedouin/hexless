@@ -50,4 +50,20 @@ class ScalaSuite extends munit.FunSuite {
     assertEquals(bad, 2)
     assert(err.toString("UTF-8").startsWith("hexless-scala: unknown argument --bogus"), err.toString("UTF-8"))
   }
+
+  test("ScalaMain.run: a version that is not a number, or a file that cannot be read, exits 2 naming it") {
+    def run(args: String*): (Int, String) = {
+      val err = new ByteArrayOutputStream
+      val code = Console.withOut(new PrintStream(new ByteArrayOutputStream, true, "UTF-8")) {
+        Console.withErr(new PrintStream(err, true, "UTF-8")) { ScalaMain.run(args) }
+      }
+      (code, err.toString("UTF-8"))
+    }
+    val (c1, e1) = run("--activated", "x", "-e", "1")
+    assertEquals(c1, 2); assert(e1.startsWith("hexless-scala: --activated takes a number, not 'x'"), e1)
+    val (c2, e2) = run("--tree", "x", "-e", "1")
+    assertEquals(c2, 2); assert(e2.startsWith("hexless-scala: --tree takes a number, not 'x'"), e2)
+    val (c3, e3) = run("no-such-file.scala")
+    assertEquals(c3, 2); assert(e3.startsWith("hexless-scala: cannot read the file no-such-file.scala"), e3)
+  }
 }
