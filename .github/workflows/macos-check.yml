@@ -1,0 +1,89 @@
+# Fork-only (cafebedouin/hexless): build and smoke-test the native binary on macOS for one branch or commit,
+# with the same steps as upstream's release job, before a pull request is sent. Dispatch:
+#   gh workflow run macos-check.yml -R cafebedouin/hexless -f ref=<branch or sha>
+# Not part of any pull request branch.
+name: macOS native check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: branch or commit to build
+        required: true
+
+concurrency:
+  group: macos-check
+  cancel-in-progress: false
+
+jobs:
+  macos-arm64:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up GraalVM 21
+        uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm-community
+          java-version: "21"
+          native-image-job-reports: "true"
+
+      - name: Set up sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Cache ~/.ivy2 and ~/.sbt
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.ivy2/cache
+            ~/.sbt
+            ~/.cache/coursier
+          key: sbt-${{ runner.os }}-macos-arm64-${{ hashFiles('jvm/build.sbt', 'jvm/project/plugins.sbt', 'jvm/project/build.properties') }}
+          restore-keys: |
+            sbt-${{ runner.os }}-macos-arm64-
+
+      - name: JVM tests
+        working-directory: jvm
+        run: sbt --batch test
+
+      - name: Prime classpath
+        working-directory: jvm
+        run: sbt --batch compile writeClasspath
+
+      - name: Read sigma-state version
+        id: sigma
+        shell: bash
+        run: |
+          sigma="$(sed -n '2p' jvm/target/hexless-classpath.txt)"
+          echo "version=$sigma" >> "$GITHUB_OUTPUT"
+
+      - name: Clone sigma-state at v${{ steps.sigma.outputs.version }}
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "v${{ steps.sigma.outputs.version }}" \
+            https://github.com/ScorexFoundation/sigmastate-interpreter \
+            "$HOME/sigma-src"
+
+      - name: Build the reader-flow map
+        shell: bash
+        run: bin/hexless-map-build "$HOME/sigma-src"
+
+      - name: Trace all golden cases
+        shell: bash
+        run: native/trace.sh
+
+      - name: Generate ast-fields reflection config
+        shell: bash
+        run: native/ast-fields.sh
+
+      - name: Build the native binary
+        shell: bash
+        run: native/build.sh
+
+      - name: Smoke-test the native binary
+        shell: bash
+        run: native/smoke.sh native/out/hexless
