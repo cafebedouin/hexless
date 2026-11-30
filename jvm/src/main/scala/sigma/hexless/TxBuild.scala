@@ -30,9 +30,9 @@ object TxBuild {
           val n = scala.util.Try(k.trim.toInt).toOption.filter(i => i >= 0 && i <= 127).getOrElse(Cli.usage(s"a variable id is 0..127, not '$k'"))
           if (m.contains(n)) Cli.usage(s"variable $n is given twice for one input")
           val c = Tx.inContext(act, tv, false) {
-            val value = try Cli.readConstant(v) catch {
+            val value = try Cli.readValue(v) catch {
               case e: Cli.UsageError => throw e
-              case t: Throwable if !t.isInstanceOf[VirtualMachineError] => throw new IllegalArgumentException(s"variable $n is not a constant", t)
+              case t: Throwable if !t.isInstanceOf[VirtualMachineError] => throw new IllegalArgumentException(s"variable $n", t)
             }
             // the reference's context-extension parser checks each value with CheckV6Type (rule 1019)
             CheckV6Type(value)

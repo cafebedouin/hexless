@@ -1,0 +1,9 @@
+c0843d0008d30000018602040a050e
+candidate 15 bytes, read under activated 3, tree 3; ranges are [start,end) byte offsets
+[0,3)        value 1000000
+[3,6)        tree 0008d3
+[6,7)        creation height 0
+[7,8)        tokens: 0
+[8,9)        registers: 1
+[9,15)       R4: Tuple(Vector(IntConstant(5), LongConstant(7))) : (Int, Long)
+the reference parses it as a candidate

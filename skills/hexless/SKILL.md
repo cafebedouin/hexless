@@ -15,10 +15,11 @@ examples below, `$ ` is the prompt and the lines after a command are what it pri
 
 ## Rules that apply everywhere
 
-- **Every value is a constant's hex** (type, then data), as the reference writes a register or a
-  context-extension value. That holds for `--r4`..`--r9`, `--var`, `--reg`, `--env` and an input's
-  `var=hex`. `hexless value` is the one converter from an expression to that hex; `value -d`
-  goes back. As a register or extension value (`--r4`..`--r9`, `--reg`, `--var`, an input's
+- **A value is a constant's hex** (type, then data), as `hexless value` prints it. A register or
+  extension value built by `box --r4`..`--r9` or an input's `var=hex` may also be another node
+  the reference's parsers accept there, such as a tuple, since the reference's box and extension parsers read one
+  with `getValue`; `eval`'s `--reg`/`--var` and `--env` take a constant only. `hexless value` is the one converter from
+  an expression to a constant's hex; `value -d` reads either back. As a register or extension value (`--r4`..`--r9`, `--reg`, `--var`, an input's
   `var=hex`), an Option, Header or UnsignedBigInt, also inside a collection or tuple, is refused
   (rule 1019), as the reference's box and extension parsers refuse it.
 - **Construction commands print only the result on the first line**, so they pipe and compose in
@@ -63,7 +64,7 @@ $ hexless compile 'sigmaProp(HEIGHT >'   # exit 1
 
 ```
 hexless value <expression> [--activated N] [--tree N] [--show]
-hexless value -d <constant hex | @file | ->
+hexless value -d <value hex | @file | ->
 ```
 
 The expression is ErgoScript with no context: `Coll(1, 2, 3)`, `(1, true)`, `1L`,

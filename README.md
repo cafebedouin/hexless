@@ -36,8 +36,9 @@ fails, 2 a bad command line.
 | `hexless map path\|reach\|callers\|state` | Which reference methods run on the same reader, and so share its state, with the `file:line` of every call, read from the reference's bytecode. |
 | `hexless-scala -e '<scala>'` | Optional, JVM only: Scala run against the reference, for shapes no other command makes (a deliberately broken tree). |
 
-A value is always a constant's hex, whether it goes to `--r4`, `--var`, `--env` or an input's
-extension; `hexless value` makes it from an expression:
+A value is a constant's hex, whether it goes to `--r4`, `--var`, `--env` or an input's extension;
+`hexless value` makes it from an expression. A register or extension value may also be an expression
+the reference's parsers read there, such as a tuple, when `box` or `tx` builds it (`eval` and `--env` take a constant only):
 
 ```
 $ hexless value 'Coll(1, 2, 3)'

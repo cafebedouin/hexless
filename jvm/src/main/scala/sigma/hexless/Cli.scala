@@ -5,7 +5,7 @@ import java.nio.file.{Files, Paths}
 
 import scorex.util.encode.Base16
 
-import sigma.ast.{Constant, DeserializationSigmaBuilder, SType}
+import sigma.ast.{Constant, DeserializationSigmaBuilder, EvaluatedValue, SType}
 import sigma.serialization.{ConstantSerializer, SigmaSerializer}
 
 /** What every command shares: reading hex arguments, options, error text, ranges, byte diffs. */
@@ -101,6 +101,23 @@ object Cli {
     val left = bytes.length - r.position
     if (left != 0) throw new IllegalArgumentException(s"$left byte(s) left after the value (it ends at byte ${r.position} of ${bytes.length})")
     c
+  }
+
+  /** A register or extension value from its hex, read as the reference's box and context-extension parsers read one
+    * (`getValue`): a constant, or another node the reference's parsers accept there, such as a tuple; bytes after it
+    * are an error. */
+  def readValue(hexArg: String): EvaluatedValue[SType] = {
+    val bytes = readHex(hexArg, "the value hex")
+    val r = SigmaSerializer.startReader(bytes)
+    val v = try r.getValue().asInstanceOf[EvaluatedValue[SType]] catch {
+      case t: Throwable if ranOut(t, bytes.length) =>
+        throw new IllegalArgumentException(s"the value is truncated: the bytes end early, reading stopped at byte ${r.position} of ${bytes.length}: ${errText(t)}")
+      case _: ClassCastException =>
+        throw new IllegalArgumentException("an expression that is not a value; the reference's parsers refuse it in a register or extension")
+    }
+    val left = bytes.length - r.position
+    if (left != 0) throw new IllegalArgumentException(s"$left byte(s) left after the value (it ends at byte ${r.position} of ${bytes.length})")
+    v
   }
 
   def range(s: Int, e: Int, pad: Int = 13): String = s"[$s,$e)".padTo(pad, ' ')

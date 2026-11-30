@@ -26,7 +26,8 @@ object Box extends Main.Command {
       |  ErgoBox.sigmaSerializer with --tx-id, which makes a full box: the transaction id and the output index follow).
       |    --value N      the value in nanoErgs (required)      --tree  the box's tree, hex (required)
       |    --height H     the creation height (default 0)       --token id:amount  a token (id: 32 bytes of hex); repeatable
-      |    --r4..--r9     a register's value, a constant's hex (type, then data) as `hexless value` prints it; the
+      |    --r4..--r9     a register's value, as the reference's box parser reads one: a constant's hex (type, then
+      |                   data) as `hexless value` prints it, or an expression such as a tuple; the
       |                   reference refuses a gap (R5 without R4), and an Option, Header or UnsignedBigInt (rule 1019)
       |    --tx-id, --index   the id of the transaction that made the box (32 bytes) and the output's index (default 0)
       |    --id           print the box id instead (a full box only)    --json  print the reference's JSON instead
@@ -180,7 +181,7 @@ object Box extends Main.Command {
     val regs: Map[NonMandatoryRegisterId, EvaluatedValue[_ <: SType]] = registerFlags.zipWithIndex.flatMap { case (flag, i) =>
       a.str(flag).map { h =>
         // the reference's box parser checks each register value with CheckV6Type (rule 1019), as `walk` does
-        val c = try inContext { val k = Cli.readConstant(h); CheckV6Type(k); k } catch {
+        val c = try inContext { val k = Cli.readValue(h); CheckV6Type(k); k } catch {
           case t: Throwable if !t.isInstanceOf[VirtualMachineError] => Cli.usage(s"$flag: ${Cli.errText(t)}")
         }
         ErgoBox.nonMandatoryRegisters(i) -> (c: EvaluatedValue[_ <: SType])
