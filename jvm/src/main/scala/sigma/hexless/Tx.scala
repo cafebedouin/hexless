@@ -20,7 +20,7 @@ object Tx extends Main.Command {
     """usage: hexless tx <hex | @file | -> [--activated N] [--tree N] [--no-context] [--bytes] [--json]
       |       hexless tx --input <box id>[,<var id>=<hex>]... [--data-input <box id>]... --output <box hex | @file | ->...
       |                  [--id | --json] [--show] [--activated N] [--tree N]
-      |       hexless tx --from-json <file | -> [--id | --json] [--show]
+      |       hexless tx --from-json <file | -> [--id | --json] [--show] [--activated N] [--tree N]
       |  Every input (box id, proof, context-extension values), data input, the token table and every output
       |  (value, tree, creation height, tokens, registers, a box held in a register included), each with its
       |  byte range [start,end); then the transaction id, each output's box id, and whether the reference
